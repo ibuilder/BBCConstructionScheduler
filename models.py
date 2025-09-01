@@ -38,6 +38,12 @@ class User(UserMixin, db.Model):
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
     
+    def deactivate(self):
+        self.is_active = False
+    
+    def activate(self):
+        self.is_active = True
+    
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
     
@@ -203,3 +209,37 @@ class ScheduleSnapshot(db.Model):
     
     # Relationships
     created_by = db.relationship('User', backref='created_snapshots')
+
+
+class UserInvitation(db.Model):
+    __tablename__ = 'user_invitations'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(120), nullable=False)
+    role = db.Column(db.String(20), nullable=False)
+    company_id = db.Column(db.Integer, db.ForeignKey('companies.id'), nullable=False)
+    token = db.Column(db.String(100), unique=True, nullable=False)
+    invited_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    is_used = db.Column(db.Boolean, default=False)
+    used_at = db.Column(db.DateTime)
+    
+    # Relationships
+    invited_by = db.relationship('User', backref='sent_invitations')
+    company = db.relationship('Company', backref='invitations')
+
+
+class UserActivity(db.Model):
+    __tablename__ = 'user_activities'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    activity_type = db.Column(db.String(50), nullable=False)  # login, logout, password_change, etc.
+    ip_address = db.Column(db.String(45))  # IPv6 compatible
+    user_agent = db.Column(db.String(500))
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    details = db.Column(db.Text)  # Additional activity details
+    
+    # Relationships
+    user = db.relationship('User', backref='activities')
