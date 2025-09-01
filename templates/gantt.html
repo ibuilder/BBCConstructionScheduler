@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Gantt Chart - {{ project.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    .gantt-container {
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+    
+    .task-bar {
+        border-radius: 4px;
+        cursor: pointer;
+        transition: opacity 0.2s;
+    }
+    
+    .task-bar:hover {
+        opacity: 0.8;
+    }
+    
+    .gantt-legend {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .legend-color {
+        width: 16px;
+        height: 16px;
+        border-radius: 2px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-4">
+    <a href="{{ url_for('project_detail', id=project.id) }}" class="btn btn-outline-secondary me-3">
+        <i data-feather="arrow-left" width="16" height="16"></i>
+    </a>
+    <div class="flex-grow-1">
+        <h1 class="h2 mb-1">Gantt Chart</h1>
+        <p class="text-muted mb-0">{{ project.name }}</p>
+    </div>
+    
+    <div class="btn-group">
+        <button type="button" class="btn btn-outline-primary" id="zoomIn">
+            <i data-feather="zoom-in" width="16" height="16"></i>
+        </button>
+        <button type="button" class="btn btn-outline-primary" id="zoomOut">
+            <i data-feather="zoom-out" width="16" height="16"></i>
+        </button>
+        <button type="button" class="btn btn-outline-primary" id="resetZoom">
+            <i data-feather="maximize" width="16" height="16"></i>
+        </button>
+    </div>
+</div>
+
+<!-- Legend -->
+<div class="card mb-4">
+    <div class="card-body py-3">
+        <div class="gantt-legend">
+            <div class="legend-item">
+                <div class="legend-color bg-secondary"></div>
+                <small>Not Started</small>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color bg-primary"></div>
+                <small>In Progress</small>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color bg-success"></div>
+                <small>Completed</small>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color bg-warning"></div>
+                <small>On Hold</small>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color bg-danger"></div>
+                <small>Critical Priority</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gantt Chart -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">Project Timeline</h5>
+        <div class="d-flex gap-2">
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="showCriticalPath">
+                <label class="form-check-label" for="showCriticalPath">
+                    Show Critical Path
+                </label>
+            </div>
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="showProgress" checked>
+                <label class="form-check-label" for="showProgress">
+                    Show Progress
+                </label>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="gantt-container">
+            <canvas id="ganttChart" style="min-height: 600px;"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Task Details Modal -->
+<div class="modal fade" id="taskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="taskModalTitle">Task Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="taskModalBody">
+                <!-- Task details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="#" class="btn btn-primary" id="editTaskBtn">Edit Task</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Project Summary -->
+<div class="row g-4 mt-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-primary mb-1" id="totalTasks">{{ gantt_data|length }}</h3>
+                <small class="text-muted">Total Tasks</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-info mb-1" id="projectDuration">-</h3>
+                <small class="text-muted">Duration (Days)</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-success mb-1" id="completedTasks">-</h3>
+                <small class="text-muted">Completed</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-warning mb-1" id="overdueTasks">-</h3>
+                <small class="text-muted">Overdue</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/gantt.js') }}"></script>
+<script>
+    // Initialize Gantt Chart
+    const ganttData = {{ gantt_data|tojson }};
+    const ganttChart = new GanttChart('ganttChart', ganttData);
+    
+    // Event listeners
+    document.getElementById('zoomIn').addEventListener('click', () => ganttChart.zoomIn());
+    document.getElementById('zoomOut').addEventListener('click', () => ganttChart.zoomOut());
+    document.getElementById('resetZoom').addEventListener('click', () => ganttChart.resetZoom());
+    
+    document.getElementById('showCriticalPath').addEventListener('change', (e) => {
+        ganttChart.toggleCriticalPath(e.target.checked);
+    });
+    
+    document.getElementById('showProgress').addEventListener('change', (e) => {
+        ganttChart.toggleProgress(e.target.checked);
+    });
+    
+    // Update summary statistics
+    ganttChart.updateSummary();
+</script>
+{% endblock %}

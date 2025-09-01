@@ -1,0 +1,491 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Snapshots - {{ project.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    .comparison-table {
+        font-size: 0.875rem;
+    }
+    
+    .diff-added {
+        background-color: var(--bs-success-bg-subtle);
+        border-color: var(--bs-success-border-subtle);
+    }
+    
+    .diff-removed {
+        background-color: var(--bs-danger-bg-subtle);
+        border-color: var(--bs-danger-border-subtle);
+    }
+    
+    .diff-modified {
+        background-color: var(--bs-warning-bg-subtle);
+        border-color: var(--bs-warning-border-subtle);
+    }
+    
+    .comparison-header {
+        background: var(--bs-secondary-bg);
+        border-radius: 0.375rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+    
+    .snapshot-info {
+        border: 1px solid var(--bs-border-color);
+        border-radius: 0.375rem;
+        padding: 1rem;
+    }
+    
+    .change-indicator {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 8px;
+    }
+    
+    .change-added { background-color: var(--bs-success); }
+    .change-removed { background-color: var(--bs-danger); }
+    .change-modified { background-color: var(--bs-warning); }
+    .change-unchanged { background-color: var(--bs-secondary); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-4">
+    <a href="{{ url_for('snapshots_list', project_id=snapshot.project_id) }}" class="btn btn-outline-secondary me-3">
+        <i data-feather="arrow-left" width="16" height="16"></i>
+    </a>
+    <div class="flex-grow-1">
+        <h1 class="h2 mb-1">Compare Snapshots</h1>
+        <p class="text-muted mb-0">{{ snapshot.project.name }} - {{ snapshot.name }}</p>
+    </div>
+    
+    <div class="btn-group">
+        <button type="button" class="btn btn-outline-primary" id="exportComparison">
+            <i data-feather="download" width="16" height="16" class="me-2"></i>
+            Export Report
+        </button>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+            <i data-feather="printer" width="16" height="16" class="me-2"></i>
+            Print
+        </button>
+    </div>
+</div>
+
+<!-- Comparison Header -->
+<div class="comparison-header">
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="snapshot-info">
+                <h6 class="mb-3">
+                    <i data-feather="star" width="16" height="16" class="me-2 text-warning"></i>
+                    Baseline
+                </h6>
+                {% if baseline %}
+                <div class="row g-2">
+                    <div class="col-6">
+                        <small class="text-muted">Name:</small>
+                        <p class="mb-1">{{ baseline.name }}</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">Created:</small>
+                        <p class="mb-1">{{ baseline.created_at.strftime('%Y-%m-%d') }}</p>
+                    </div>
+                    <div class="col-12">
+                        <small class="text-muted">Description:</small>
+                        <p class="mb-0">{{ baseline.description or 'No description' }}</p>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">No baseline snapshot available</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="snapshot-info">
+                <h6 class="mb-3">
+                    <i data-feather="camera" width="16" height="16" class="me-2 text-info"></i>
+                    Current Snapshot
+                </h6>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <small class="text-muted">Name:</small>
+                        <p class="mb-1">{{ snapshot.name }}</p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">Created:</small>
+                        <p class="mb-1">{{ snapshot.created_at.strftime('%Y-%m-%d') }}</p>
+                    </div>
+                    <div class="col-12">
+                        <small class="text-muted">Description:</small>
+                        <p class="mb-0">{{ snapshot.description or 'No description' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Legend -->
+<div class="card mb-4">
+    <div class="card-body py-3">
+        <h6 class="mb-3">Change Legend</h6>
+        <div class="d-flex gap-4 flex-wrap">
+            <div class="d-flex align-items-center">
+                <span class="change-indicator change-added"></span>
+                <small>Added</small>
+            </div>
+            <div class="d-flex align-items-center">
+                <span class="change-indicator change-removed"></span>
+                <small>Removed</small>
+            </div>
+            <div class="d-flex align-items-center">
+                <span class="change-indicator change-modified"></span>
+                <small>Modified</small>
+            </div>
+            <div class="d-flex align-items-center">
+                <span class="change-indicator change-unchanged"></span>
+                <small>Unchanged</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if baseline %}
+<!-- Summary Stats -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-success mb-1" id="addedCount">0</h3>
+                <small class="text-muted">Tasks Added</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-danger mb-1" id="removedCount">0</h3>
+                <small class="text-muted">Tasks Removed</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-warning mb-1" id="modifiedCount">0</h3>
+                <small class="text-muted">Tasks Modified</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-info mb-1" id="progressChange">0%</h3>
+                <small class="text-muted">Progress Change</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Task Comparison -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="card-title mb-0">Task Comparison</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover comparison-table mb-0">
+                <thead class="table-secondary">
+                    <tr>
+                        <th width="5%">Change</th>
+                        <th>Task Name</th>
+                        <th>Status</th>
+                        <th>Progress</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Cost</th>
+                        <th>Pull Planning</th>
+                    </tr>
+                </thead>
+                <tbody id="comparisonTableBody">
+                    <!-- Comparison data will be populated by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Changes -->
+<div class="card mt-4" id="detailedChanges" style="display: none;">
+    <div class="card-header">
+        <h5 class="card-title mb-0">Detailed Changes</h5>
+    </div>
+    <div class="card-body">
+        <div id="changesContent">
+            <!-- Detailed changes will be populated by JavaScript -->
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- No Baseline Message -->
+<div class="text-center py-5">
+    <i data-feather="alert-circle" width="64" height="64" class="text-warning mb-4"></i>
+    <h3 class="text-muted mb-3">No Baseline Available</h3>
+    <p class="text-muted mb-4">
+        You need to create a baseline snapshot to compare changes.<br>
+        A baseline serves as a reference point for tracking project progress.
+    </p>
+    <a href="{{ url_for('snapshots_list', project_id=snapshot.project_id) }}" class="btn btn-primary">
+        <i data-feather="star" width="16" height="16" class="me-2"></i>
+        Create Baseline
+    </a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    {% if baseline %}
+    // Snapshot data
+    const baselineData = {{ baseline.snapshot_data|safe if baseline else '{}' }};
+    const currentData = {{ snapshot.snapshot_data|safe }};
+    
+    // Parse JSON data
+    const baselineTasks = typeof baselineData === 'string' ? JSON.parse(baselineData).tasks || [] : baselineData.tasks || [];
+    const currentTasks = typeof currentData === 'string' ? JSON.parse(currentData).tasks || [] : currentData.tasks || [];
+    
+    // Track current tasks by ID for comparison
+    const currentTasksById = {};
+    currentTasks.forEach(task => {
+        currentTasksById[task.id] = task;
+    });
+    
+    // Track baseline tasks by ID
+    const baselineTasksById = {};
+    baselineTasks.forEach(task => {
+        baselineTasksById[task.id] = task;
+    });
+    
+    // Analyze changes
+    let addedCount = 0;
+    let removedCount = 0;
+    let modifiedCount = 0;
+    let totalProgressChange = 0;
+    
+    const comparisonData = [];
+    
+    // Check for added and modified tasks
+    currentTasks.forEach(currentTask => {
+        const baselineTask = baselineTasksById[currentTask.id];
+        
+        if (!baselineTask) {
+            // Task was added
+            addedCount++;
+            comparisonData.push({
+                ...currentTask,
+                changeType: 'added',
+                changes: ['Task added']
+            });
+        } else {
+            // Task exists in both, check for modifications
+            const changes = [];
+            let isModified = false;
+            
+            if (currentTask.status !== baselineTask.status) {
+                changes.push(`Status: ${baselineTask.status} → ${currentTask.status}`);
+                isModified = true;
+            }
+            
+            if (Math.abs(currentTask.progress - baselineTask.progress) > 0.01) {
+                changes.push(`Progress: ${baselineTask.progress}% → ${currentTask.progress}%`);
+                isModified = true;
+            }
+            
+            if (currentTask.start_date !== baselineTask.start_date) {
+                changes.push(`Start Date: ${baselineTask.start_date} → ${currentTask.start_date}`);
+                isModified = true;
+            }
+            
+            if (currentTask.end_date !== baselineTask.end_date) {
+                changes.push(`End Date: ${baselineTask.end_date} → ${currentTask.end_date}`);
+                isModified = true;
+            }
+            
+            if (Math.abs(currentTask.actual_cost - baselineTask.actual_cost) > 0.01) {
+                changes.push(`Cost: $${baselineTask.actual_cost} → $${currentTask.actual_cost}`);
+                isModified = true;
+            }
+            
+            if (currentTask.can_do !== baselineTask.can_do) {
+                changes.push(`Can Do: ${baselineTask.can_do} → ${currentTask.can_do}`);
+                isModified = true;
+            }
+            
+            if (currentTask.will_do !== baselineTask.will_do) {
+                changes.push(`Will Do: ${baselineTask.will_do} → ${currentTask.will_do}`);
+                isModified = true;
+            }
+            
+            if (currentTask.did_do !== baselineTask.did_do) {
+                changes.push(`Did Do: ${baselineTask.did_do} → ${currentTask.did_do}`);
+                isModified = true;
+            }
+            
+            if (isModified) {
+                modifiedCount++;
+                comparisonData.push({
+                    ...currentTask,
+                    changeType: 'modified',
+                    changes: changes,
+                    baselineTask: baselineTask
+                });
+            } else {
+                comparisonData.push({
+                    ...currentTask,
+                    changeType: 'unchanged',
+                    changes: [],
+                    baselineTask: baselineTask
+                });
+            }
+            
+            totalProgressChange += currentTask.progress - baselineTask.progress;
+        }
+    });
+    
+    // Check for removed tasks
+    baselineTasks.forEach(baselineTask => {
+        if (!currentTasksById[baselineTask.id]) {
+            removedCount++;
+            comparisonData.push({
+                ...baselineTask,
+                changeType: 'removed',
+                changes: ['Task removed']
+            });
+        }
+    });
+    
+    // Update summary stats
+    document.getElementById('addedCount').textContent = addedCount;
+    document.getElementById('removedCount').textContent = removedCount;
+    document.getElementById('modifiedCount').textContent = modifiedCount;
+    document.getElementById('progressChange').textContent = totalProgressChange.toFixed(1) + '%';
+    
+    // Populate comparison table
+    const tableBody = document.getElementById('comparisonTableBody');
+    
+    comparisonData.forEach(task => {
+        const row = document.createElement('tr');
+        
+        let rowClass = '';
+        let changeIcon = '';
+        let changeColor = '';
+        
+        switch (task.changeType) {
+            case 'added':
+                rowClass = 'diff-added';
+                changeIcon = '<span class="change-indicator change-added"></span>';
+                break;
+            case 'removed':
+                rowClass = 'diff-removed';
+                changeIcon = '<span class="change-indicator change-removed"></span>';
+                break;
+            case 'modified':
+                rowClass = 'diff-modified';
+                changeIcon = '<span class="change-indicator change-modified"></span>';
+                break;
+            default:
+                changeIcon = '<span class="change-indicator change-unchanged"></span>';
+        }
+        
+        row.className = rowClass;
+        
+        const statusBadgeClass = task.status === 'completed' ? 'success' : 
+                               task.status === 'in_progress' ? 'primary' : 
+                               task.status === 'on_hold' ? 'warning' : 'secondary';
+        
+        row.innerHTML = `
+            <td>${changeIcon}</td>
+            <td>
+                <div>
+                    <strong>${task.name}</strong>
+                    ${task.changes.length > 0 ? '<button class="btn btn-sm btn-outline-secondary ms-2" onclick="showTaskChanges(' + task.id + ')"><i data-feather="eye" width="12" height="12"></i></button>' : ''}
+                </div>
+            </td>
+            <td>
+                <span class="badge bg-${statusBadgeClass}">${task.status.replace('_', ' ')}</span>
+                ${task.baselineTask && task.baselineTask.status !== task.status ? '<br><small class="text-muted">Was: ' + task.baselineTask.status.replace('_', ' ') + '</small>' : ''}
+            </td>
+            <td>
+                <div class="progress" style="height: 6px; width: 60px;">
+                    <div class="progress-bar" style="width: ${task.progress}%"></div>
+                </div>
+                <small>${task.progress}%</small>
+                ${task.baselineTask && Math.abs(task.baselineTask.progress - task.progress) > 0.01 ? '<br><small class="text-muted">Was: ' + task.baselineTask.progress + '%</small>' : ''}
+            </td>
+            <td>
+                <small>${task.start_date}</small>
+                ${task.baselineTask && task.baselineTask.start_date !== task.start_date ? '<br><small class="text-muted">Was: ' + task.baselineTask.start_date + '</small>' : ''}
+            </td>
+            <td>
+                <small>${task.end_date}</small>
+                ${task.baselineTask && task.baselineTask.end_date !== task.end_date ? '<br><small class="text-muted">Was: ' + task.baselineTask.end_date + '</small>' : ''}
+            </td>
+            <td>
+                <small>$${parseFloat(task.actual_cost).toFixed(2)}</small>
+                ${task.baselineTask && Math.abs(task.baselineTask.actual_cost - task.actual_cost) > 0.01 ? '<br><small class="text-muted">Was: $' + parseFloat(task.baselineTask.actual_cost).toFixed(2) + '</small>' : ''}
+            </td>
+            <td>
+                <div class="d-flex gap-1">
+                    <span class="badge bg-${task.can_do ? 'success' : 'danger'} px-1">C</span>
+                    <span class="badge bg-${task.will_do ? 'success' : 'danger'} px-1">W</span>
+                    <span class="badge bg-${task.did_do ? 'success' : 'danger'} px-1">D</span>
+                </div>
+            </td>
+        `;
+        
+        tableBody.appendChild(row);
+    });
+    
+    // Show task changes function
+    window.showTaskChanges = function(taskId) {
+        const task = comparisonData.find(t => t.id === taskId);
+        if (task && task.changes.length > 0) {
+            alert('Changes for ' + task.name + ':\n\n' + task.changes.join('\n'));
+        }
+    };
+    
+    // Export functionality
+    document.getElementById('exportComparison').addEventListener('click', function() {
+        const csvContent = generateCSVReport();
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'snapshot_comparison_{{ snapshot.name|replace(" ", "_") }}.csv';
+        a.click();
+        window.URL.revokeObjectURL(url);
+    });
+    
+    function generateCSVReport() {
+        let csv = 'Task Name,Change Type,Status,Progress,Start Date,End Date,Cost,Changes\n';
+        
+        comparisonData.forEach(task => {
+            const changes = task.changes.join('; ');
+            csv += `"${task.name}","${task.changeType}","${task.status}","${task.progress}%","${task.start_date}","${task.end_date}","$${task.actual_cost}","${changes}"\n`;
+        });
+        
+        return csv;
+    }
+    
+    // Reinitialize feather icons
+    feather.replace();
+    {% endif %}
+</script>
+{% endblock %}

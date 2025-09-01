@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Tasks - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-4">
+    <a href="{{ url_for('project_detail', id=project.id) }}" class="btn btn-outline-secondary me-3">
+        <i data-feather="arrow-left" width="16" height="16"></i>
+    </a>
+    <div class="flex-grow-1">
+        <h1 class="h2 mb-1">Tasks</h1>
+        <p class="text-muted mb-0">{{ project.name }}</p>
+    </div>
+    
+    {% if current_user.role in ['admin', 'manager', 'scheduler'] %}
+    <a href="{{ url_for('task_create', project_id=project.id) }}" class="btn btn-primary">
+        <i data-feather="plus" width="16" height="16" class="me-2"></i>
+        New Task
+    </a>
+    {% endif %}
+</div>
+
+{% if tasks %}
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-secondary">
+                <tr>
+                    <th>Task</th>
+                    <th>Phase</th>
+                    <th>Status</th>
+                    <th>Priority</th>
+                    <th>Dates</th>
+                    <th>Duration</th>
+                    <th>Progress</th>
+                    <th>Assigned To</th>
+                    <th>Pull Planning</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in tasks %}
+                <tr>
+                    <td>
+                        <div>
+                            <h6 class="mb-1">{{ task.name }}</h6>
+                            {% if task.task_code %}
+                            <small class="text-muted">{{ task.task_code }}</small>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if task.phase %}
+                        <span class="badge bg-secondary">{{ task.phase.name }}</span>
+                        {% else %}
+                        <span class="text-muted">No phase</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-{{ 'success' if task.status == 'completed' else 'primary' if task.status == 'in_progress' else 'warning' if task.status == 'on_hold' else 'secondary' }}">
+                            {{ task.status.replace('_', ' ').title() }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge bg-{{ 'danger' if task.priority == 'critical' else 'warning' if task.priority == 'high' else 'info' if task.priority == 'medium' else 'secondary' }}">
+                            {{ task.priority.title() }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="small">
+                            <div>Start: {{ task.start_date.strftime('%m/%d/%Y') }}</div>
+                            <div class="text-muted">End: {{ task.end_date.strftime('%m/%d/%Y') }}</div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge bg-info">{{ task.duration }} days</span>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="progress me-2" style="height: 6px; width: 60px;">
+                                <div class="progress-bar" style="width: {{ task.progress }}%"></div>
+                            </div>
+                            <small>{{ task.progress|int }}%</small>
+                        </div>
+                    </td>
+                    <td>
+                        {% if task.assigned_to %}
+                        <div class="small">
+                            <div>{{ task.assigned_to.full_name or task.assigned_to.username }}</div>
+                        </div>
+                        {% else %}
+                        <span class="text-muted">Unassigned</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="small">
+                            <div class="d-flex gap-1 mb-1">
+                                <span class="badge bg-{{ 'success' if task.can_do else 'danger' }} px-1">
+                                    Can Do
+                                </span>
+                            </div>
+                            <div class="d-flex gap-1 mb-1">
+                                <span class="badge bg-{{ 'success' if task.will_do else 'danger' }} px-1">
+                                    Will Do
+                                </span>
+                            </div>
+                            <div class="d-flex gap-1">
+                                <span class="badge bg-{{ 'success' if task.did_do else 'danger' }} px-1">
+                                    Did Do
+                                </span>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            {% if current_user.role in ['admin', 'manager', 'scheduler'] %}
+                            <a href="{{ url_for('task_edit', id=task.id) }}" class="btn btn-outline-primary" title="Edit Task">
+                                <i data-feather="edit" width="14" height="14"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i data-feather="check-square" width="64" height="64" class="text-muted mb-4"></i>
+    <h3 class="text-muted mb-3">No Tasks Yet</h3>
+    <p class="text-muted mb-4">Create your first task to start planning your project</p>
+    
+    {% if current_user.role in ['admin', 'manager', 'scheduler'] %}
+    <a href="{{ url_for('task_create', project_id=project.id) }}" class="btn btn-primary btn-lg">
+        <i data-feather="plus" width="20" height="20" class="me-2"></i>
+        Create Your First Task
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

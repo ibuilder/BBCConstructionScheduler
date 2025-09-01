@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Task - {{ task.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="d-flex align-items-center mb-4">
+            <a href="{{ url_for('tasks_list', project_id=task.project_id) }}" class="btn btn-outline-secondary me-3">
+                <i data-feather="arrow-left" width="16" height="16"></i>
+            </a>
+            <div>
+                <h1 class="h2 mb-1">Edit Task</h1>
+                <p class="text-muted mb-0">{{ task.project.name }} - {{ task.name }}</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <!-- Navigation Tabs -->
+                    <ul class="nav nav-tabs mb-4" id="taskTabs">
+                        <li class="nav-item">
+                            <button class="nav-link active" id="basic-tab" data-bs-toggle="tab" data-bs-target="#basic">
+                                Basic Information
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="scheduling-tab" data-bs-toggle="tab" data-bs-target="#scheduling">
+                                Scheduling
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="pull-planning-tab" data-bs-toggle="tab" data-bs-target="#pull-planning">
+                                Pull Planning
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="linear-tab" data-bs-toggle="tab" data-bs-target="#linear">
+                                Linear Schedule
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="cost-tab" data-bs-toggle="tab" data-bs-target="#cost">
+                                Cost
+                            </button>
+                        </li>
+                    </ul>
+                    
+                    <!-- Tab Content -->
+                    <div class="tab-content">
+                        <!-- Basic Information Tab -->
+                        <div class="tab-pane fade show active" id="basic">
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    {{ form.name.label(class="form-label") }}
+                                    {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+                                    {% if form.name.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.name.errors %}{{ error }}{% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    {{ form.task_code.label(class="form-label") }}
+                                    {{ form.task_code(class="form-control") }}
+                                </div>
+                                
+                                <div class="col-12">
+                                    {{ form.description.label(class="form-label") }}
+                                    {{ form.description(class="form-control", rows="3") }}
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    {{ form.phase_id.label(class="form-label") }}
+                                    {{ form.phase_id(class="form-select") }}
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    {{ form.assigned_to_id.label(class="form-label") }}
+                                    {{ form.assigned_to_id(class="form-select") }}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    {{ form.priority.label(class="form-label") }}
+                                    {{ form.priority(class="form-select") }}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    {{ form.status.label(class="form-label") }}
+                                    {{ form.status(class="form-select") }}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    {{ form.progress.label(class="form-label") }}
+                                    <div class="input-group">
+                                        {{ form.progress(class="form-control", placeholder="0") }}
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Scheduling Tab -->
+                        <div class="tab-pane fade" id="scheduling">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    {{ form.start_date.label(class="form-label") }}
+                                    {{ form.start_date(class="form-control" + (" is-invalid" if form.start_date.errors else "")) }}
+                                    {% if form.start_date.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.start_date.errors %}{{ error }}{% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    {{ form.end_date.label(class="form-label") }}
+                                    {{ form.end_date(class="form-control" + (" is-invalid" if form.end_date.errors else "")) }}
+                                    {% if form.end_date.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.end_date.errors %}{{ error }}{% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    {{ form.duration.label(class="form-label") }}
+                                    <div class="input-group">
+                                        {{ form.duration(class="form-control" + (" is-invalid" if form.duration.errors else "")) }}
+                                        <span class="input-group-text">days</span>
+                                    </div>
+                                    {% if form.duration.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.duration.errors %}{{ error }}{% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Pull Planning Tab -->
+                        <div class="tab-pane fade" id="pull-planning">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <h6 class="mb-3">Pull Planning Status</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch">
+                                                {{ form.can_do(class="form-check-input") }}
+                                                {{ form.can_do.label(class="form-check-label") }}
+                                            </div>
+                                            <small class="text-muted">All prerequisites are met and resources available</small>
+                                        </div>
+                                        
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch">
+                                                {{ form.will_do(class="form-check-input") }}
+                                                {{ form.will_do.label(class="form-check-label") }}
+                                            </div>
+                                            <small class="text-muted">Committed to completing this task</small>
+                                        </div>
+                                        
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch">
+                                                {{ form.did_do(class="form-check-input") }}
+                                                {{ form.did_do.label(class="form-check-label") }}
+                                            </div>
+                                            <small class="text-muted">Task has been completed as planned</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    {{ form.constraints.label(class="form-label") }}
+                                    {{ form.constraints(class="form-control", rows="4", placeholder="List any constraints or issues preventing this task from being completed...") }}
+                                    <div class="form-text">Describe any obstacles, missing information, or dependencies that prevent completion</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Linear Schedule Tab -->
+                        <div class="tab-pane fade" id="linear">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <h6 class="mb-3">Linear Scheduling Properties</h6>
+                                    <p class="text-muted small">For projects with linear characteristics (roads, pipelines, buildings with repetitive floors, etc.)</p>
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    {{ form.start_location.label(class="form-label") }}
+                                    {{ form.start_location(class="form-control", placeholder="0.0") }}
+                                    <div class="form-text">Starting location/station (e.g., mile marker, floor number)</div>
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    {{ form.end_location.label(class="form-label") }}
+                                    {{ form.end_location(class="form-control", placeholder="0.0") }}
+                                    <div class="form-text">Ending location/station</div>
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    {{ form.production_rate.label(class="form-label") }}
+                                    {{ form.production_rate(class="form-control", placeholder="1.0") }}
+                                    <div class="form-text">Units of work per day</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Cost Tab -->
+                        <div class="tab-pane fade" id="cost">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <h6 class="mb-3">Cost Information</h6>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    {{ form.budgeted_cost.label(class="form-label") }}
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        {{ form.budgeted_cost(class="form-control", placeholder="0.00") }}
+                                    </div>
+                                    <div class="form-text">Planned/budgeted cost for this task</div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    {{ form.actual_cost.label(class="form-label") }}
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        {{ form.actual_cost(class="form-control", placeholder="0.00") }}
+                                    </div>
+                                    <div class="form-text">Actual cost incurred (updated as work progresses)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr class="my-4">
+                    
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('tasks_list', project_id=task.project_id) }}" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i data-feather="save" width="16" height="16" class="me-2"></i>
+                            Update Task
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Resource Assignments Section -->
+        {% if task.resource_assignments %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Resource Assignments</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Resource</th>
+                                <th>Type</th>
+                                <th>Quantity</th>
+                                <th>Cost</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for assignment in task.resource_assignments %}
+                            <tr>
+                                <td>{{ assignment.resource.name }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'info' if assignment.resource.resource_type == 'crew' else 'warning' if assignment.resource.resource_type == 'equipment' else 'success' }}">
+                                        {{ assignment.resource.resource_type.title() }}
+                                    </span>
+                                </td>
+                                <td>{{ assignment.quantity }} {{ assignment.resource.unit }}</td>
+                                <td>${{ "{:.2f}".format(assignment.cost) }}</td>
+                                <td>{{ assignment.notes or '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

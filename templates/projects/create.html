@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}New Project - Construction Scheduler{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex align-items-center mb-4">
+            <a href="{{ url_for('projects_list') }}" class="btn btn-outline-secondary me-3">
+                <i data-feather="arrow-left" width="16" height="16"></i>
+            </a>
+            <div>
+                <h1 class="h2 mb-1">Create New Project</h1>
+                <p class="text-muted mb-0">Set up a new construction project</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row g-3">
+                        <!-- Basic Information -->
+                        <div class="col-12">
+                            <h5 class="mb-3">Basic Information</h5>
+                        </div>
+                        
+                        <div class="col-md-8">
+                            {{ form.name.label(class="form-label") }}
+                            {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+                            {% if form.name.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.name.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-4">
+                            {{ form.project_number.label(class="form-label") }}
+                            {{ form.project_number(class="form-control" + (" is-invalid" if form.project_number.errors else "")) }}
+                            {% if form.project_number.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.project_number.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-12">
+                            {{ form.description.label(class="form-label") }}
+                            {{ form.description(class="form-control", rows="3") }}
+                        </div>
+                        
+                        <div class="col-md-6">
+                            {{ form.client_name.label(class="form-label") }}
+                            {{ form.client_name(class="form-control") }}
+                        </div>
+                        
+                        <div class="col-md-6">
+                            {{ form.location.label(class="form-label") }}
+                            {{ form.location(class="form-control") }}
+                        </div>
+                        
+                        <!-- Project Timeline -->
+                        <div class="col-12 mt-4">
+                            <h5 class="mb-3">Project Timeline</h5>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            {{ form.start_date.label(class="form-label") }}
+                            {{ form.start_date(class="form-control" + (" is-invalid" if form.start_date.errors else "")) }}
+                            {% if form.start_date.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.start_date.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-4">
+                            {{ form.end_date.label(class="form-label") }}
+                            {{ form.end_date(class="form-control" + (" is-invalid" if form.end_date.errors else "")) }}
+                            {% if form.end_date.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.end_date.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-4">
+                            {{ form.budget.label(class="form-label") }}
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                {{ form.budget(class="form-control" + (" is-invalid" if form.budget.errors else ""), placeholder="0.00") }}
+                                {% if form.budget.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.budget.errors %}{{ error }}{% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Management -->
+                        <div class="col-12 mt-4">
+                            <h5 class="mb-3">Management</h5>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            {{ form.status.label(class="form-label") }}
+                            {{ form.status(class="form-select") }}
+                        </div>
+                        
+                        <div class="col-md-6">
+                            {{ form.project_manager_id.label(class="form-label") }}
+                            {{ form.project_manager_id(class="form-select") }}
+                        </div>
+                    </div>
+                    
+                    <hr class="my-4">
+                    
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('projects_list') }}" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i data-feather="save" width="16" height="16" class="me-2"></i>
+                            Create Project
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

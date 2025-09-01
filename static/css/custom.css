@@ -1,0 +1,508 @@
+/* Custom CSS for Construction Scheduler */
+
+/* Root variables for consistent theming */
+:root {
+    --scheduler-primary: #0d6efd;
+    --scheduler-secondary: #6c757d;
+    --scheduler-success: #198754;
+    --scheduler-info: #0dcaf0;
+    --scheduler-warning: #ffc107;
+    --scheduler-danger: #dc3545;
+    --scheduler-light: #f8f9fa;
+    --scheduler-dark: #212529;
+}
+
+/* General layout improvements */
+body {
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+/* Card enhancements */
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    border: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+.card-header {
+    background-color: rgba(var(--bs-secondary-rgb), 0.1);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+/* Navigation improvements */
+.navbar-brand {
+    font-weight: 600;
+}
+
+/* Button enhancements */
+.btn-group .btn {
+    border-radius: 0.375rem;
+}
+
+.btn-group .btn:not(:last-child) {
+    margin-right: 0.25rem;
+}
+
+/* Table improvements */
+.table th {
+    font-weight: 600;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(var(--bs-primary-rgb), 0.075);
+}
+
+/* Progress bar enhancements */
+.progress {
+    background-color: rgba(var(--bs-secondary-rgb), 0.2);
+}
+
+.progress-bar {
+    transition: width 0.6s ease;
+}
+
+/* Badge improvements */
+.badge {
+    font-weight: 500;
+    font-size: 0.75rem;
+}
+
+/* Form improvements */
+.form-label {
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--scheduler-primary);
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+/* Alert improvements */
+.alert {
+    border: none;
+    border-radius: 0.5rem;
+}
+
+/* Modal improvements */
+.modal-content {
+    border: none;
+    border-radius: 0.5rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+.modal-header {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+.modal-footer {
+    border-top: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+/* Dashboard specific styles */
+.dashboard-metric {
+    text-align: center;
+    padding: 1.5rem;
+}
+
+.dashboard-metric h3 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+/* Project card styles */
+.project-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.project-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+/* Task list styles */
+.task-row {
+    border-left: 3px solid transparent;
+    transition: border-color 0.2s;
+}
+
+.task-row.priority-critical {
+    border-left-color: var(--scheduler-danger);
+}
+
+.task-row.priority-high {
+    border-left-color: var(--scheduler-warning);
+}
+
+.task-row.priority-medium {
+    border-left-color: var(--scheduler-info);
+}
+
+.task-row.priority-low {
+    border-left-color: var(--scheduler-secondary);
+}
+
+/* Gantt chart styles */
+.gantt-container {
+    background: white;
+    border-radius: 0.375rem;
+    overflow-x: auto;
+}
+
+.gantt-task {
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.gantt-task:hover {
+    opacity: 0.8;
+}
+
+.gantt-grid-line {
+    stroke: #e9ecef;
+    stroke-width: 1;
+}
+
+.gantt-timeline {
+    font-size: 0.75rem;
+    fill: #6c757d;
+}
+
+/* Linear schedule styles */
+.linear-chart {
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+}
+
+.linear-activity-line {
+    stroke-width: 2;
+    cursor: pointer;
+    transition: stroke-width 0.2s;
+}
+
+.linear-activity-line:hover {
+    stroke-width: 3;
+}
+
+.linear-grid {
+    stroke: #e9ecef;
+    stroke-width: 1;
+    opacity: 0.7;
+}
+
+.linear-axis-label {
+    font-size: 0.75rem;
+    fill: #6c757d;
+}
+
+/* Pull planning board styles */
+.pull-planning-board {
+    min-height: 500px;
+}
+
+.planning-column {
+    background: rgba(var(--bs-secondary-rgb), 0.1);
+    border: 2px dashed rgba(var(--bs-secondary-rgb), 0.3);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.planning-column.drag-over {
+    background: rgba(var(--bs-primary-rgb), 0.1);
+    border-color: var(--scheduler-primary);
+}
+
+.task-card {
+    background: white;
+    border: 1px solid rgba(0, 0, 0, 0.125);
+    border-radius: 0.375rem;
+    padding: 0.75rem;
+    margin-bottom: 0.75rem;
+    cursor: grab;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.task-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1);
+}
+
+.task-card:active {
+    cursor: grabbing;
+}
+
+.task-card.dragging {
+    opacity: 0.5;
+    transform: rotate(2deg);
+}
+
+/* Resource management styles */
+.resource-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.resource-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1);
+}
+
+.resource-type-crew {
+    border-left: 4px solid var(--scheduler-info);
+}
+
+.resource-type-equipment {
+    border-left: 4px solid var(--scheduler-warning);
+}
+
+.resource-type-material {
+    border-left: 4px solid var(--scheduler-success);
+}
+
+/* Timeline styles */
+.timeline {
+    position: relative;
+    padding-left: 2rem;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 1rem;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: rgba(var(--bs-secondary-rgb), 0.3);
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 2rem;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -1.75rem;
+    top: 0.25rem;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border: 3px solid var(--scheduler-primary);
+}
+
+.timeline-content {
+    background: rgba(var(--bs-secondary-rgb), 0.1);
+    border: 1px solid rgba(0, 0, 0, 0.125);
+    border-radius: 0.5rem;
+    padding: 1rem;
+}
+
+/* Status indicators */
+.status-not-started {
+    color: var(--scheduler-secondary);
+}
+
+.status-in-progress {
+    color: var(--scheduler-primary);
+}
+
+.status-completed {
+    color: var(--scheduler-success);
+}
+
+.status-on-hold {
+    color: var(--scheduler-warning);
+}
+
+.status-overdue {
+    color: var(--scheduler-danger);
+}
+
+/* Loading states */
+.loading-spinner {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid rgba(var(--bs-primary-rgb), 0.25);
+    border-radius: 50%;
+    border-top-color: var(--scheduler-primary);
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Responsive improvements */
+@media (max-width: 767.98px) {
+    .table-responsive-stack {
+        display: block;
+    }
+    
+    .table-responsive-stack thead {
+        display: none;
+    }
+    
+    .table-responsive-stack tbody,
+    .table-responsive-stack tr,
+    .table-responsive-stack td {
+        display: block;
+        width: 100%;
+    }
+    
+    .table-responsive-stack tr {
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+        margin-bottom: 0.75rem;
+        padding: 0.75rem;
+    }
+    
+    .table-responsive-stack td {
+        border: none;
+        border-bottom: 1px solid #dee2e6;
+        padding: 0.5rem 0;
+    }
+    
+    .table-responsive-stack td:before {
+        content: attr(data-label) ": ";
+        font-weight: 600;
+        display: inline-block;
+        width: 6rem;
+    }
+}
+
+/* Print styles */
+@media print {
+    .navbar,
+    .btn,
+    .alert-dismissible .btn-close {
+        display: none !important;
+    }
+    
+    .card {
+        border: 1px solid #000;
+        box-shadow: none;
+    }
+    
+    .page-break {
+        page-break-before: always;
+    }
+}
+
+/* Accessibility improvements */
+.visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/* Focus improvements */
+.btn:focus,
+.form-control:focus,
+.form-select:focus {
+    outline: 2px solid var(--scheduler-primary);
+    outline-offset: 2px;
+}
+
+/* Animation utilities */
+.fade-in {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.slide-in {
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(0);
+    }
+}
+
+/* Utility classes */
+.text-truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.border-start-primary {
+    border-left: 3px solid var(--scheduler-primary) !important;
+}
+
+.border-start-success {
+    border-left: 3px solid var(--scheduler-success) !important;
+}
+
+.border-start-warning {
+    border-left: 3px solid var(--scheduler-warning) !important;
+}
+
+.border-start-danger {
+    border-left: 3px solid var(--scheduler-danger) !important;
+}
+
+/* Chart container styles */
+.chart-container {
+    position: relative;
+    height: 400px;
+    width: 100%;
+}
+
+.chart-container canvas {
+    max-height: 100%;
+    max-width: 100%;
+}
+
+/* Custom scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: rgba(var(--bs-secondary-rgb), 0.1);
+    border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(var(--bs-secondary-rgb), 0.5);
+    border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(var(--bs-secondary-rgb), 0.7);
+}

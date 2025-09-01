@@ -1,0 +1,489 @@
+{% extends "base.html" %}
+
+{% block title %}Resources - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-4">
+    <a href="{{ url_for('project_detail', id=project.id) }}" class="btn btn-outline-secondary me-3">
+        <i data-feather="arrow-left" width="16" height="16"></i>
+    </a>
+    <div class="flex-grow-1">
+        <h1 class="h2 mb-1">Resources</h1>
+        <p class="text-muted mb-0">{{ project.name }}</p>
+    </div>
+    
+    {% if current_user.role in ['admin', 'manager'] %}
+    <a href="{{ url_for('resource_create', project_id=project.id) }}" class="btn btn-primary">
+        <i data-feather="plus" width="16" height="16" class="me-2"></i>
+        Add Resource
+    </a>
+    {% endif %}
+</div>
+
+<!-- Resource Type Tabs -->
+<ul class="nav nav-tabs mb-4" id="resourceTabs">
+    <li class="nav-item">
+        <button class="nav-link active" id="crews-tab" data-bs-toggle="tab" data-bs-target="#crews">
+            <i data-feather="users" width="16" height="16" class="me-2"></i>
+            Crews ({{ crews|length }})
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" id="equipment-tab" data-bs-toggle="tab" data-bs-target="#equipment">
+            <i data-feather="tool" width="16" height="16" class="me-2"></i>
+            Equipment ({{ equipment|length }})
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" id="materials-tab" data-bs-toggle="tab" data-bs-target="#materials">
+            <i data-feather="package" width="16" height="16" class="me-2"></i>
+            Materials ({{ materials|length }})
+        </button>
+    </li>
+</ul>
+
+<!-- Tab Content -->
+<div class="tab-content">
+    <!-- Crews Tab -->
+    <div class="tab-pane fade show active" id="crews">
+        {% if crews %}
+        <div class="row g-4">
+            {% for crew in crews %}
+            <div class="col-md-6 col-xl-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h5 class="card-title mb-0">{{ crew.name }}</h5>
+                            <span class="badge bg-info">Crew</span>
+                        </div>
+                        
+                        {% if crew.description %}
+                        <p class="card-text text-muted small">{{ crew.description }}</p>
+                        {% endif %}
+                        
+                        <div class="row g-2 mb-3">
+                            {% if crew.category %}
+                            <div class="col-6">
+                                <small class="text-muted">Category</small>
+                                <p class="mb-0">{{ crew.category }}</p>
+                            </div>
+                            {% endif %}
+                            
+                            {% if crew.crew_size %}
+                            <div class="col-6">
+                                <small class="text-muted">Size</small>
+                                <p class="mb-0">{{ crew.crew_size }} workers</p>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="col-6">
+                                <small class="text-muted">Hourly Rate</small>
+                                <p class="mb-0">${{ "{:.2f}".format(crew.hourly_rate or 0) }}/hr</p>
+                            </div>
+                            
+                            <div class="col-6">
+                                <small class="text-muted">Available</small>
+                                <p class="mb-0">{{ crew.availability }}</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Assignment Status -->
+                        {% set assignment_count = crew.assignments|length %}
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                {{ assignment_count }} assignment{{ 's' if assignment_count != 1 else '' }}
+                            </small>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-primary btn-sm" onclick="viewResourceDetails({{ crew.id }}, 'crew')">
+                                    <i data-feather="eye" width="14" height="14"></i>
+                                </button>
+                                {% if current_user.role in ['admin', 'manager'] %}
+                                <button class="btn btn-outline-secondary btn-sm" onclick="editResource({{ crew.id }})">
+                                    <i data-feather="edit" width="14" height="14"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i data-feather="users" width="64" height="64" class="text-muted mb-4"></i>
+            <h4 class="text-muted mb-3">No Crews Added</h4>
+            <p class="text-muted mb-4">Add labor crews to manage workforce assignments</p>
+            {% if current_user.role in ['admin', 'manager'] %}
+            <a href="{{ url_for('resource_create', project_id=project.id) }}" class="btn btn-primary">
+                <i data-feather="plus" width="16" height="16" class="me-2"></i>
+                Add First Crew
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Equipment Tab -->
+    <div class="tab-pane fade" id="equipment">
+        {% if equipment %}
+        <div class="row g-4">
+            {% for item in equipment %}
+            <div class="col-md-6 col-xl-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h5 class="card-title mb-0">{{ item.name }}</h5>
+                            <span class="badge bg-warning">Equipment</span>
+                        </div>
+                        
+                        {% if item.description %}
+                        <p class="card-text text-muted small">{{ item.description }}</p>
+                        {% endif %}
+                        
+                        <div class="row g-2 mb-3">
+                            {% if item.category %}
+                            <div class="col-6">
+                                <small class="text-muted">Category</small>
+                                <p class="mb-0">{{ item.category }}</p>
+                            </div>
+                            {% endif %}
+                            
+                            {% if item.model_number %}
+                            <div class="col-6">
+                                <small class="text-muted">Model</small>
+                                <p class="mb-0">{{ item.model_number }}</p>
+                            </div>
+                            {% endif %}
+                            
+                            {% if item.serial_number %}
+                            <div class="col-12">
+                                <small class="text-muted">Serial Number</small>
+                                <p class="mb-0">{{ item.serial_number }}</p>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="col-6">
+                                <small class="text-muted">Cost per {{ item.unit }}</small>
+                                <p class="mb-0">${{ "{:.2f}".format(item.cost_per_unit) }}</p>
+                            </div>
+                            
+                            <div class="col-6">
+                                <small class="text-muted">Available</small>
+                                <p class="mb-0">{{ item.availability }}</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Assignment Status -->
+                        {% set assignment_count = item.assignments|length %}
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                {{ assignment_count }} assignment{{ 's' if assignment_count != 1 else '' }}
+                            </small>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-primary btn-sm" onclick="viewResourceDetails({{ item.id }}, 'equipment')">
+                                    <i data-feather="eye" width="14" height="14"></i>
+                                </button>
+                                {% if current_user.role in ['admin', 'manager'] %}
+                                <button class="btn btn-outline-secondary btn-sm" onclick="editResource({{ item.id }})">
+                                    <i data-feather="edit" width="14" height="14"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i data-feather="tool" width="64" height="64" class="text-muted mb-4"></i>
+            <h4 class="text-muted mb-3">No Equipment Added</h4>
+            <p class="text-muted mb-4">Add construction equipment to track utilization</p>
+            {% if current_user.role in ['admin', 'manager'] %}
+            <a href="{{ url_for('resource_create', project_id=project.id) }}" class="btn btn-primary">
+                <i data-feather="plus" width="16" height="16" class="me-2"></i>
+                Add Equipment
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Materials Tab -->
+    <div class="tab-pane fade" id="materials">
+        {% if materials %}
+        <div class="row g-4">
+            {% for material in materials %}
+            <div class="col-md-6 col-xl-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h5 class="card-title mb-0">{{ material.name }}</h5>
+                            <span class="badge bg-success">Material</span>
+                        </div>
+                        
+                        {% if material.description %}
+                        <p class="card-text text-muted small">{{ material.description }}</p>
+                        {% endif %}
+                        
+                        <div class="row g-2 mb-3">
+                            {% if material.category %}
+                            <div class="col-6">
+                                <small class="text-muted">Category</small>
+                                <p class="mb-0">{{ material.category }}</p>
+                            </div>
+                            {% endif %}
+                            
+                            {% if material.supplier %}
+                            <div class="col-6">
+                                <small class="text-muted">Supplier</small>
+                                <p class="mb-0">{{ material.supplier }}</p>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="col-6">
+                                <small class="text-muted">Cost per {{ material.unit }}</small>
+                                <p class="mb-0">${{ "{:.2f}".format(material.cost_per_unit) }}</p>
+                            </div>
+                            
+                            <div class="col-6">
+                                <small class="text-muted">Available</small>
+                                <p class="mb-0">{{ material.availability }} {{ material.unit }}{{ 's' if material.availability != 1 else '' }}</p>
+                            </div>
+                            
+                            {% if material.unit_weight %}
+                            <div class="col-6">
+                                <small class="text-muted">Unit Weight</small>
+                                <p class="mb-0">{{ material.unit_weight }} lbs</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Assignment Status -->
+                        {% set assignment_count = material.assignments|length %}
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                {{ assignment_count }} assignment{{ 's' if assignment_count != 1 else '' }}
+                            </small>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-primary btn-sm" onclick="viewResourceDetails({{ material.id }}, 'material')">
+                                    <i data-feather="eye" width="14" height="14"></i>
+                                </button>
+                                {% if current_user.role in ['admin', 'manager'] %}
+                                <button class="btn btn-outline-secondary btn-sm" onclick="editResource({{ material.id }})">
+                                    <i data-feather="edit" width="14" height="14"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i data-feather="package" width="64" height="64" class="text-muted mb-4"></i>
+            <h4 class="text-muted mb-3">No Materials Added</h4>
+            <p class="text-muted mb-4">Add construction materials to track inventory</p>
+            {% if current_user.role in ['admin', 'manager'] %}
+            <a href="{{ url_for('resource_create', project_id=project.id) }}" class="btn btn-primary">
+                <i data-feather="plus" width="16" height="16" class="me-2"></i>
+                Add Materials
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Resource Details Modal -->
+<div class="modal fade" id="resourceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="resourceModalTitle">Resource Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="resourceModalBody">
+                <!-- Resource details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                {% if current_user.role in ['admin', 'manager'] %}
+                <button type="button" class="btn btn-primary" id="editResourceBtn">Edit Resource</button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function viewResourceDetails(resourceId, resourceType) {
+        // Load resource details via AJAX
+        fetch(`/api/resources/${resourceId}`)
+            .then(response => response.json())
+            .then(data => {
+                const modal = document.getElementById('resourceModal');
+                const title = document.getElementById('resourceModalTitle');
+                const body = document.getElementById('resourceModalBody');
+                const editBtn = document.getElementById('editResourceBtn');
+                
+                title.textContent = `${data.name} - ${data.resource_type.charAt(0).toUpperCase() + data.resource_type.slice(1)}`;
+                
+                let detailsHtml = `
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-muted small">Name</label>
+                            <p class="mb-2">${data.name}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small">Type</label>
+                            <p class="mb-2">
+                                <span class="badge bg-${ data.resource_type === 'crew' ? 'info' : data.resource_type === 'equipment' ? 'warning' : 'success' }">
+                                    ${data.resource_type.charAt(0).toUpperCase() + data.resource_type.slice(1)}
+                                </span>
+                            </p>
+                        </div>
+                `;
+                
+                if (data.category) {
+                    detailsHtml += `
+                        <div class="col-md-6">
+                            <label class="text-muted small">Category</label>
+                            <p class="mb-2">${data.category}</p>
+                        </div>
+                    `;
+                }
+                
+                detailsHtml += `
+                        <div class="col-md-6">
+                            <label class="text-muted small">Cost per ${data.unit}</label>
+                            <p class="mb-2">$${parseFloat(data.cost_per_unit).toFixed(2)}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small">Availability</label>
+                            <p class="mb-2">${data.availability}</p>
+                        </div>
+                `;
+                
+                if (data.description) {
+                    detailsHtml += `
+                        <div class="col-12">
+                            <label class="text-muted small">Description</label>
+                            <p class="mb-2">${data.description}</p>
+                        </div>
+                    `;
+                }
+                
+                // Add resource-specific fields
+                if (data.resource_type === 'crew') {
+                    if (data.crew_size) {
+                        detailsHtml += `
+                            <div class="col-md-6">
+                                <label class="text-muted small">Crew Size</label>
+                                <p class="mb-2">${data.crew_size} workers</p>
+                            </div>
+                        `;
+                    }
+                    if (data.hourly_rate) {
+                        detailsHtml += `
+                            <div class="col-md-6">
+                                <label class="text-muted small">Hourly Rate</label>
+                                <p class="mb-2">$${parseFloat(data.hourly_rate).toFixed(2)}/hr</p>
+                            </div>
+                        `;
+                    }
+                } else if (data.resource_type === 'equipment') {
+                    if (data.model_number) {
+                        detailsHtml += `
+                            <div class="col-md-6">
+                                <label class="text-muted small">Model Number</label>
+                                <p class="mb-2">${data.model_number}</p>
+                            </div>
+                        `;
+                    }
+                    if (data.serial_number) {
+                        detailsHtml += `
+                            <div class="col-md-6">
+                                <label class="text-muted small">Serial Number</label>
+                                <p class="mb-2">${data.serial_number}</p>
+                            </div>
+                        `;
+                    }
+                } else if (data.resource_type === 'material') {
+                    if (data.supplier) {
+                        detailsHtml += `
+                            <div class="col-md-6">
+                                <label class="text-muted small">Supplier</label>
+                                <p class="mb-2">${data.supplier}</p>
+                            </div>
+                        `;
+                    }
+                    if (data.unit_weight) {
+                        detailsHtml += `
+                            <div class="col-md-6">
+                                <label class="text-muted small">Unit Weight</label>
+                                <p class="mb-2">${data.unit_weight} lbs</p>
+                            </div>
+                        `;
+                    }
+                }
+                
+                detailsHtml += '</div>';
+                
+                // Add assignments section
+                if (data.assignments && data.assignments.length > 0) {
+                    detailsHtml += `
+                        <hr>
+                        <h6>Current Assignments</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Task</th>
+                                        <th>Quantity</th>
+                                        <th>Cost</th>
+                                        <th>Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    data.assignments.forEach(assignment => {
+                        detailsHtml += `
+                            <tr>
+                                <td>${assignment.task_name}</td>
+                                <td>${assignment.quantity} ${data.unit}</td>
+                                <td>$${parseFloat(assignment.cost).toFixed(2)}</td>
+                                <td>${assignment.notes || '-'}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    detailsHtml += '</tbody></table></div>';
+                }
+                
+                body.innerHTML = detailsHtml;
+                
+                if (editBtn) {
+                    editBtn.onclick = () => editResource(resourceId);
+                }
+                
+                new bootstrap.Modal(modal).show();
+            })
+            .catch(error => {
+                console.error('Error loading resource details:', error);
+                alert('Error loading resource details');
+            });
+    }
+    
+    function editResource(resourceId) {
+        window.location.href = `/resources/${resourceId}/edit`;
+    }
+</script>
+{% endblock %}

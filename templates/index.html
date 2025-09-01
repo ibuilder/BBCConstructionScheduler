@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - Construction Scheduler{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="text-center mb-5">
+            <i data-feather="calendar" width="64" height="64" class="text-primary mb-3"></i>
+            <h1 class="display-4 fw-bold">Construction Scheduler</h1>
+            <p class="lead text-muted">
+                Comprehensive multi-tenant construction project scheduling with enhanced resource management
+            </p>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-5">
+                <h3 class="card-title text-center mb-4">Features</h3>
+                
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start">
+                            <i data-feather="bar-chart" class="text-info me-3 mt-1"></i>
+                            <div>
+                                <h6 class="mb-1">Gantt Charts</h6>
+                                <small class="text-muted">Visual timeline representation</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start">
+                            <i data-feather="trending-up" class="text-info me-3 mt-1"></i>
+                            <div>
+                                <h6 class="mb-1">Linear Scheduling</h6>
+                                <small class="text-muted">Time-location diagrams</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start">
+                            <i data-feather="check-circle" class="text-info me-3 mt-1"></i>
+                            <div>
+                                <h6 class="mb-1">Pull Planning</h6>
+                                <small class="text-muted">Last Planner System</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start">
+                            <i data-feather="users" class="text-info me-3 mt-1"></i>
+                            <div>
+                                <h6 class="mb-1">Resource Management</h6>
+                                <small class="text-muted">Crews, materials, equipment</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start">
+                            <i data-feather="camera" class="text-info me-3 mt-1"></i>
+                            <div>
+                                <h6 class="mb-1">Schedule Snapshots</h6>
+                                <small class="text-muted">Version control & baselines</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start">
+                            <i data-feather="dollar-sign" class="text-info me-3 mt-1"></i>
+                            <div>
+                                <h6 class="mb-1">Cost Tracking</h6>
+                                <small class="text-muted">Budget integration</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-5">
+                    <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">
+                        <i data-feather="log-in" width="20" height="20" class="me-2"></i>
+                        Sign In to Continue
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

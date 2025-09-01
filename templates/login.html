@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Construction Scheduler{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <i data-feather="lock" width="48" height="48" class="text-primary mb-3"></i>
+                    <h3 class="card-title">Sign In</h3>
+                    <p class="text-muted">Enter your credentials to access your account</p>
+                </div>
+                
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        {{ form.username.label(class="form-label") }}
+                        {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else "")) }}
+                        {% if form.username.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.username.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-4">
+                        {{ form.password.label(class="form-label") }}
+                        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else "")) }}
+                        {% if form.password.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.password.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">
+                            <i data-feather="log-in" width="16" height="16" class="me-2"></i>
+                            Sign In
+                        </button>
+                    </div>
+                </form>
+                
+                <!-- Demo credentials info -->
+                <div class="mt-4 p-3 bg-secondary rounded">
+                    <h6 class="mb-2">Demo Account</h6>
+                    <small class="text-muted">
+                        For demo purposes, you can create test users through the database or contact your administrator for access credentials.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

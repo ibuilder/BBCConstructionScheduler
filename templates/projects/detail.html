@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }} - Construction Scheduler{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-4">
+    <a href="{{ url_for('projects_list') }}" class="btn btn-outline-secondary me-3">
+        <i data-feather="arrow-left" width="16" height="16"></i>
+    </a>
+    <div class="flex-grow-1">
+        <h1 class="h2 mb-1">{{ project.name }}</h1>
+        <p class="text-muted mb-0">{{ project.description or 'No description provided' }}</p>
+    </div>
+    
+    <div class="dropdown">
+        <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i data-feather="plus" width="16" height="16" class="me-2"></i>
+            Add
+        </button>
+        <ul class="dropdown-menu">
+            {% if current_user.role in ['admin', 'manager', 'scheduler'] %}
+            <li><a class="dropdown-item" href="{{ url_for('task_create', project_id=project.id) }}">
+                <i data-feather="check-square" width="16" height="16" class="me-2"></i>
+                New Task
+            </a></li>
+            {% endif %}
+            {% if current_user.role in ['admin', 'manager'] %}
+            <li><a class="dropdown-item" href="{{ url_for('resource_create', project_id=project.id) }}">
+                <i data-feather="users" width="16" height="16" class="me-2"></i>
+                New Resource
+            </a></li>
+            {% endif %}
+        </ul>
+    </div>
+</div>
+
+<!-- Project Status Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-primary mb-1">{{ total_tasks }}</h3>
+                <small class="text-muted">Total Tasks</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-success mb-1">{{ completed_tasks }}</h3>
+                <small class="text-muted">Completed</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-info mb-1">{{ in_progress_tasks }}</h3>
+                <small class="text-muted">In Progress</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-danger mb-1">{{ overdue_tasks }}</h3>
+                <small class="text-muted">Overdue</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="card-title mb-0">Project Progress</h6>
+            <small class="text-muted">{{ "{:.1f}".format(progress) }}%</small>
+        </div>
+        <div class="progress" style="height: 12px;">
+            <div class="progress-bar" style="width: {{ progress }}%"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Navigation Tabs -->
+<ul class="nav nav-tabs mb-4" id="projectTabs">
+    <li class="nav-item">
+        <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview">
+            <i data-feather="info" width="16" height="16" class="me-2"></i>
+            Overview
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" id="tasks-tab" data-bs-toggle="tab" data-bs-target="#tasks">
+            <i data-feather="check-square" width="16" height="16" class="me-2"></i>
+            Tasks ({{ total_tasks }})
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" id="resources-tab" data-bs-toggle="tab" data-bs-target="#resources">
+            <i data-feather="users" width="16" height="16" class="me-2"></i>
+            Resources ({{ resources|length }})
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" id="schedule-tab" data-bs-toggle="tab" data-bs-target="#schedule">
+            <i data-feather="calendar" width="16" height="16" class="me-2"></i>
+            Schedule Views
+        </button>
+    </li>
+</ul>
+
+<!-- Tab Content -->
+<div class="tab-content">
+    <!-- Overview Tab -->
+    <div class="tab-pane fade show active" id="overview">
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Project Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="text-muted small">Project Number</label>
+                                <p class="mb-2">{{ project.project_number or 'Not specified' }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small">Status</label>
+                                <p class="mb-2">
+                                    <span class="badge bg-{{ 'success' if project.status == 'active' else 'secondary' }}">
+                                        {{ project.status.title() }}
+                                    </span>
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small">Client</label>
+                                <p class="mb-2">{{ project.client_name or 'Not specified' }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small">Location</label>
+                                <p class="mb-2">{{ project.location or 'Not specified' }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small">Start Date</label>
+                                <p class="mb-2">{{ project.start_date.strftime('%B %d, %Y') }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small">End Date</label>
+                                <p class="mb-2">{{ project.end_date.strftime('%B %d, %Y') }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small">Budget</label>
+                                <p class="mb-2">
+                                    {% if project.budget %}
+                                        ${{ "{:,.2f}".format(project.budget) }}
+                                    {% else %}
+                                        Not specified
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small">Project Manager</label>
+                                <p class="mb-2">{{ project.project_manager.full_name if project.project_manager else 'Not assigned' }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Quick Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('gantt_chart', project_id=project.id) }}" class="btn btn-outline-primary">
+                                <i data-feather="bar-chart-2" width="16" height="16" class="me-2"></i>
+                                View Gantt Chart
+                            </a>
+                            <a href="{{ url_for('linear_schedule', project_id=project.id) }}" class="btn btn-outline-info">
+                                <i data-feather="trending-up" width="16" height="16" class="me-2"></i>
+                                Linear Schedule
+                            </a>
+                            <a href="{{ url_for('pull_planning', project_id=project.id) }}" class="btn btn-outline-success">
+                                <i data-feather="check-circle" width="16" height="16" class="me-2"></i>
+                                Pull Planning
+                            </a>
+                            <a href="{{ url_for('snapshots_list', project_id=project.id) }}" class="btn btn-outline-warning">
+                                <i data-feather="camera" width="16" height="16" class="me-2"></i>
+                                Schedule Snapshots
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tasks Tab -->
+    <div class="tab-pane fade" id="tasks">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Project Tasks</h5>
+            {% if current_user.role in ['admin', 'manager', 'scheduler'] %}
+            <a href="{{ url_for('task_create', project_id=project.id) }}" class="btn btn-primary btn-sm">
+                <i data-feather="plus" width="16" height="16" class="me-2"></i>
+                Add Task
+            </a>
+            {% endif %}
+        </div>
+        
+        {% if tasks %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-secondary">
+                    <tr>
+                        <th>Task</th>
+                        <th>Status</th>
+                        <th>Priority</th>
+                        <th>Dates</th>
+                        <th>Progress</th>
+                        <th>Assigned To</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                    <tr>
+                        <td>
+                            <div>
+                                <h6 class="mb-1">{{ task.name }}</h6>
+                                {% if task.task_code %}
+                                <small class="text-muted">{{ task.task_code }}</small>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if task.status == 'completed' else 'primary' if task.status == 'in_progress' else 'secondary' }}">
+                                {{ task.status.replace('_', ' ').title() }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'danger' if task.priority == 'critical' else 'warning' if task.priority == 'high' else 'secondary' }}">
+                                {{ task.priority.title() }}
+                            </span>
+                        </td>
+                        <td>
+                            <small>{{ task.start_date.strftime('%m/%d') }} - {{ task.end_date.strftime('%m/%d') }}</small>
+                        </td>
+                        <td>
+                            <div class="progress" style="height: 6px; width: 60px;">
+                                <div class="progress-bar" style="width: {{ task.progress }}%"></div>
+                            </div>
+                            <small class="text-muted">{{ task.progress|int }}%</small>
+                        </td>
+                        <td>
+                            <small>{{ task.assigned_to.full_name if task.assigned_to else 'Unassigned' }}</small>
+                        </td>
+                        <td>
+                            {% if current_user.role in ['admin', 'manager', 'scheduler'] %}
+                            <a href="{{ url_for('task_edit', id=task.id) }}" class="btn btn-sm btn-outline-secondary">
+                                <i data-feather="edit" width="14" height="14"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i data-feather="check-square" width="48" height="48" class="text-muted mb-3"></i>
+            <h5 class="text-muted">No Tasks Yet</h5>
+            <p class="text-muted mb-3">Add tasks to start planning your project</p>
+            {% if current_user.role in ['admin', 'manager', 'scheduler'] %}
+            <a href="{{ url_for('task_create', project_id=project.id) }}" class="btn btn-primary">
+                <i data-feather="plus" width="16" height="16" class="me-2"></i>
+                Add First Task
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Resources Tab -->
+    <div class="tab-pane fade" id="resources">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Project Resources</h5>
+            {% if current_user.role in ['admin', 'manager'] %}
+            <a href="{{ url_for('resource_create', project_id=project.id) }}" class="btn btn-primary btn-sm">
+                <i data-feather="plus" width="16" height="16" class="me-2"></i>
+                Add Resource
+            </a>
+            {% endif %}
+        </div>
+        
+        {% if resources %}
+        <div class="row g-4">
+            {% for resource in resources %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="card-title mb-0">{{ resource.name }}</h6>
+                            <span class="badge bg-{{ 'info' if resource.resource_type == 'crew' else 'warning' if resource.resource_type == 'equipment' else 'success' }}">
+                                {{ resource.resource_type.title() }}
+                            </span>
+                        </div>
+                        
+                        {% if resource.category %}
+                        <p class="text-muted small mb-2">{{ resource.category }}</p>
+                        {% endif %}
+                        
+                        <div class="small text-muted">
+                            <div class="d-flex justify-content-between">
+                                <span>Cost per {{ resource.unit }}:</span>
+                                <span>${{ "{:.2f}".format(resource.cost_per_unit) }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Available:</span>
+                                <span>{{ resource.availability }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i data-feather="users" width="48" height="48" class="text-muted mb-3"></i>
+            <h5 class="text-muted">No Resources Yet</h5>
+            <p class="text-muted mb-3">Add crews, materials, and equipment for your project</p>
+            {% if current_user.role in ['admin', 'manager'] %}
+            <a href="{{ url_for('resource_create', project_id=project.id) }}" class="btn btn-primary">
+                <i data-feather="plus" width="16" height="16" class="me-2"></i>
+                Add First Resource
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Schedule Tab -->
+    <div class="tab-pane fade" id="schedule">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <i data-feather="bar-chart-2" width="48" height="48" class="text-primary mb-3"></i>
+                        <h5 class="card-title">Gantt Chart</h5>
+                        <p class="card-text text-muted">Visual timeline representation of all project tasks</p>
+                        <a href="{{ url_for('gantt_chart', project_id=project.id) }}" class="btn btn-primary">View Gantt</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <i data-feather="trending-up" width="48" height="48" class="text-info mb-3"></i>
+                        <h5 class="card-title">Linear Schedule</h5>
+                        <p class="card-text text-muted">Time-location diagrams for linear construction</p>
+                        <a href="{{ url_for('linear_schedule', project_id=project.id) }}" class="btn btn-info">View Linear</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <i data-feather="check-circle" width="48" height="48" class="text-success mb-3"></i>
+                        <h5 class="card-title">Pull Planning</h5>
+                        <p class="card-text text-muted">Last Planner System implementation</p>
+                        <a href="{{ url_for('pull_planning', project_id=project.id) }}" class="btn btn-success">View Pull Planning</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+</script>
+{% endblock %}
