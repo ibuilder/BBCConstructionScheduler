@@ -84,6 +84,20 @@ def create_app():
         except ImportError:
             pass
     
+    # Import routes modularly for better performance
+    try:
+        from performance_optimized import register_blueprints_lazy
+        register_blueprints_lazy(app)
+        logging.info("Modular routes loaded successfully")
+    except ImportError:
+        try:
+            import routes_modular  # noqa: F401
+            logging.info("Modular routes imported")
+        except ImportError:
+            # Fallback to original routes if modular not available
+            import routes  # noqa: F401
+            logging.info("Fallback to original routes")
+    
     return app
 
 # Create app instance

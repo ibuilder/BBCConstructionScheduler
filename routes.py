@@ -92,24 +92,23 @@ def project_create():
     managers = User.query.filter(
         User.company_id == current_user.company_id,
         User.role.in_(['admin', 'manager']),
-        User.is_active == True
+        User.is_active.is_(True)
     ).all()
-    form.project_manager_id.choices = [(0, '-- Select Manager --')] + [(u.id, u.full_name or u.username) for u in managers]
+    form.project_manager_id.choices = [('0', '-- Select Manager --')] + [(str(u.id), u.full_name or u.username) for u in managers]
     
     if form.validate_on_submit():
-        project = Project(
-            name=form.name.data,
-            description=form.description.data,
-            project_number=form.project_number.data,
-            start_date=form.start_date.data,
-            end_date=form.end_date.data,
-            budget=form.budget.data or 0.00,
-            status=form.status.data,
-            location=form.location.data,
-            client_name=form.client_name.data,
-            project_manager_id=form.project_manager_id.data if form.project_manager_id.data != 0 else None,
-            company_id=current_user.company_id
-        )
+        project = Project()
+        project.name = form.name.data
+        project.description = form.description.data
+        project.project_number = form.project_number.data
+        project.start_date = form.start_date.data
+        project.end_date = form.end_date.data
+        project.budget = form.budget.data or 0.00
+        project.status = form.status.data
+        project.location = form.location.data
+        project.client_name = form.client_name.data
+        project.project_manager_id = int(form.project_manager_id.data) if form.project_manager_id.data != '0' else None
+        project.company_id = current_user.company_id
         db.session.add(project)
         db.session.commit()
         flash('Project created successfully!', 'success')
@@ -167,35 +166,34 @@ def task_create(project_id):
     
     # Populate choices
     phases = Phase.query.filter_by(project_id=project_id).all()
-    form.phase_id.choices = [(0, '-- Select Phase --')] + [(p.id, p.name) for p in phases]
+    form.phase_id.choices = [('0', '-- Select Phase --')] + [(str(p.id), p.name) for p in phases]
     
-    users = User.query.filter(User.company_id == current_user.company_id, User.is_active == True).all()
-    form.assigned_to_id.choices = [(0, '-- Assign To --')] + [(u.id, u.full_name or u.username) for u in users]
+    users = User.query.filter(User.company_id == current_user.company_id, User.is_active.is_(True)).all()
+    form.assigned_to_id.choices = [('0', '-- Assign To --')] + [(str(u.id), u.full_name or u.username) for u in users]
     
     if form.validate_on_submit():
-        task = Task(
-            name=form.name.data,
-            description=form.description.data,
-            task_code=form.task_code.data,
-            start_date=form.start_date.data,
-            end_date=form.end_date.data,
-            duration=form.duration.data,
-            progress=form.progress.data or 0.0,
-            priority=form.priority.data,
-            status=form.status.data,
-            phase_id=form.phase_id.data if form.phase_id.data != 0 else None,
-            assigned_to_id=form.assigned_to_id.data if form.assigned_to_id.data != 0 else None,
-            can_do=form.can_do.data,
-            will_do=form.will_do.data,
-            did_do=form.did_do.data,
-            constraints=form.constraints.data,
-            start_location=form.start_location.data or 0.0,
-            end_location=form.end_location.data or 0.0,
-            production_rate=form.production_rate.data or 1.0,
-            budgeted_cost=form.budgeted_cost.data or 0.00,
-            actual_cost=form.actual_cost.data or 0.00,
-            project_id=project_id
-        )
+        task = Task()
+        task.name = form.name.data
+        task.description = form.description.data
+        task.task_code = form.task_code.data
+        task.start_date = form.start_date.data
+        task.end_date = form.end_date.data
+        task.duration = form.duration.data
+        task.progress = form.progress.data or 0.0
+        task.priority = form.priority.data
+        task.status = form.status.data
+        task.phase_id = int(form.phase_id.data) if form.phase_id.data != '0' else None
+        task.assigned_to_id = int(form.assigned_to_id.data) if form.assigned_to_id.data != '0' else None
+        task.can_do = form.can_do.data
+        task.will_do = form.will_do.data
+        task.did_do = form.did_do.data
+        task.constraints = form.constraints.data
+        task.start_location = form.start_location.data or 0.0
+        task.end_location = form.end_location.data or 0.0
+        task.production_rate = form.production_rate.data or 1.0
+        task.budgeted_cost = form.budgeted_cost.data or 0.00
+        task.actual_cost = form.actual_cost.data or 0.00
+        task.project_id = project_id
         db.session.add(task)
         db.session.commit()
         flash('Task created successfully!', 'success')
@@ -219,17 +217,21 @@ def task_edit(id):
     
     # Populate choices
     phases = Phase.query.filter_by(project_id=task.project_id).all()
-    form.phase_id.choices = [(0, '-- Select Phase --')] + [(p.id, p.name) for p in phases]
+    form.phase_id.choices = [('0', '-- Select Phase --')] + [(str(p.id), p.name) for p in phases]
     
-    users = User.query.filter(User.company_id == current_user.company_id, User.is_active == True).all()
-    form.assigned_to_id.choices = [(0, '-- Assign To --')] + [(u.id, u.full_name or u.username) for u in users]
+    users = User.query.filter(User.company_id == current_user.company_id, User.is_active.is_(True)).all()
+    form.assigned_to_id.choices = [('0', '-- Assign To --')] + [(str(u.id), u.full_name or u.username) for u in users]
     
     if form.validate_on_submit():
         form.populate_obj(task)
-        if form.phase_id.data == 0:
+        if form.phase_id.data == '0':
             task.phase_id = None
-        if form.assigned_to_id.data == 0:
+        else:
+            task.phase_id = int(form.phase_id.data)
+        if form.assigned_to_id.data == '0':
             task.assigned_to_id = None
+        else:
+            task.assigned_to_id = int(form.assigned_to_id.data)
         task.updated_at = datetime.utcnow()
         db.session.commit()
         flash('Task updated successfully!', 'success')
@@ -334,22 +336,21 @@ def resource_create(project_id):
     form = ResourceForm()
     
     if form.validate_on_submit():
-        resource = Resource(
-            name=form.name.data,
-            resource_type=form.resource_type.data,
-            category=form.category.data,
-            unit=form.unit.data,
-            cost_per_unit=form.cost_per_unit.data or 0.00,
-            availability=form.availability.data or 1,
-            description=form.description.data,
-            crew_size=form.crew_size.data,
-            hourly_rate=form.hourly_rate.data,
-            model_number=form.model_number.data,
-            serial_number=form.serial_number.data,
-            supplier=form.supplier.data,
-            unit_weight=form.unit_weight.data,
-            project_id=project_id
-        )
+        resource = Resource()
+        resource.name = form.name.data
+        resource.resource_type = form.resource_type.data
+        resource.category = form.category.data
+        resource.unit = form.unit.data
+        resource.cost_per_unit = form.cost_per_unit.data or 0.00
+        resource.availability = form.availability.data or 1
+        resource.description = form.description.data
+        resource.crew_size = form.crew_size.data
+        resource.hourly_rate = form.hourly_rate.data
+        resource.model_number = form.model_number.data
+        resource.serial_number = form.serial_number.data
+        resource.supplier = form.supplier.data
+        resource.unit_weight = form.unit_weight.data
+        resource.project_id = project_id
         db.session.add(resource)
         db.session.commit()
         flash('Resource created successfully!', 'success')
@@ -382,14 +383,13 @@ def snapshot_create(project_id):
         if form.is_baseline.data:
             ScheduleSnapshot.query.filter_by(project_id=project_id, is_baseline=True).update({'is_baseline': False})
         
-        snapshot = ScheduleSnapshot(
-            name=form.name.data,
-            description=form.description.data,
-            project_id=project_id,
-            created_by_id=current_user.id,
-            is_baseline=form.is_baseline.data,
-            snapshot_data=json.dumps(snapshot_data)
-        )
+        snapshot = ScheduleSnapshot()
+        snapshot.name = form.name.data
+        snapshot.description = form.description.data
+        snapshot.project_id = project_id
+        snapshot.created_by_id = current_user.id
+        snapshot.is_baseline = form.is_baseline.data
+        snapshot.snapshot_data = json.dumps(snapshot_data)
         db.session.add(snapshot)
         db.session.commit()
         flash('Schedule snapshot created successfully!', 'success')
@@ -433,8 +433,9 @@ def api_update_task_status(task_id):
     if current_user.role not in ['admin', 'manager', 'scheduler']:
         return jsonify({'error': 'Insufficient permissions'}), 403
     
-    status = request.json.get('status')
-    progress = request.json.get('progress', 0)
+    json_data = request.json or {}
+    status = json_data.get('status')
+    progress = json_data.get('progress', 0)
     
     if status in ['not_started', 'in_progress', 'completed', 'on_hold']:
         task.status = status
@@ -462,12 +463,12 @@ def api_update_pull_planning(task_id):
     if current_user.role not in ['admin', 'manager', 'scheduler']:
         return jsonify({'error': 'Insufficient permissions'}), 403
     
-    data = request.json
+    data = request.json or {}
     task.can_do = data.get('can_do', task.can_do)
     task.will_do = data.get('will_do', task.will_do)
     task.did_do = data.get('did_do', task.did_do)
     
-    if 'constraints' in data:
+    if 'constraints' in data and data['constraints'] is not None:
         task.constraints = data['constraints']
     
     db.session.commit()
