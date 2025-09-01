@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+
+{% block title %}Company Registration - Construction Scheduler{% endblock %}
+
+{% block extra_css %}
+<style>
+.company-register-container {
+    max-width: 600px;
+    margin: 2rem auto;
+    padding: 2rem;
+    background: var(--bs-body-bg);
+    border-radius: 1rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+.registration-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.registration-header h1 {
+    font-size: 1.75rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.form-section {
+    margin-bottom: 2rem;
+}
+
+.section-header {
+    border-bottom: 1px solid var(--bs-border-color);
+    padding-bottom: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.section-header h5 {
+    margin: 0;
+    color: var(--bs-primary);
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.password-requirements {
+    font-size: 0.875rem;
+    color: var(--bs-text-muted);
+    margin-top: 0.5rem;
+}
+
+.password-requirements ul {
+    padding-left: 1.25rem;
+    margin: 0.5rem 0 0 0;
+}
+
+.password-requirements li {
+    margin-bottom: 0.25rem;
+}
+
+.benefits-section {
+    background: var(--bs-light);
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.benefit-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.benefit-item:last-child {
+    margin-bottom: 0;
+}
+
+.benefit-item i {
+    color: var(--bs-success);
+    margin-right: 0.75rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="company-register-container">
+    <div class="registration-header">
+        <i data-feather="building" class="mb-3" width="48" height="48"></i>
+        <h1>Create Company Account</h1>
+        <p class="text-muted">Start your construction project scheduling journey</p>
+    </div>
+
+    <div class="benefits-section">
+        <h6><i data-feather="star" width="16" height="16" class="me-2"></i>What you get with Construction Scheduler:</h6>
+        <div class="benefit-item">
+            <i data-feather="calendar" width="16" height="16"></i>
+            <span>Advanced project scheduling with Gantt charts and linear scheduling</span>
+        </div>
+        <div class="benefit-item">
+            <i data-feather="users" width="16" height="16"></i>
+            <span>Multi-user collaboration with role-based permissions</span>
+        </div>
+        <div class="benefit-item">
+            <i data-feather="bar-chart" width="16" height="16"></i>
+            <span>Comprehensive reporting and analytics dashboard</span>
+        </div>
+        <div class="benefit-item">
+            <i data-feather="cloud" width="16" height="16"></i>
+            <span>Cloud storage and real-time synchronization</span>
+        </div>
+    </div>
+
+    <form method="POST" id="companyRegistrationForm">
+        {{ form.hidden_tag() }}
+        
+        <!-- Company Information Section -->
+        <div class="form-section">
+            <div class="section-header">
+                <h5><i data-feather="building" width="18" height="18" class="me-2"></i>Company Information</h5>
+            </div>
+
+            <div class="form-group">
+                {{ form.company_name.label(class="form-label") }}
+                {{ form.company_name(class="form-control" + (" is-invalid" if form.company_name.errors else "")) }}
+                {% if form.company_name.errors %}
+                    <div class="invalid-feedback">
+                        {% for error in form.company_name.errors %}{{ error }}{% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                {{ form.company_code.label(class="form-label") }}
+                {{ form.company_code(class="form-control" + (" is-invalid" if form.company_code.errors else "")) }}
+                {% if form.company_code.errors %}
+                    <div class="invalid-feedback">
+                        {% for error in form.company_code.errors %}{{ error }}{% endfor %}
+                    </div>
+                {% endif %}
+                <div class="form-text">Unique code for your company (2-10 characters, uppercase)</div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        {{ form.phone.label(class="form-label") }}
+                        {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else "")) }}
+                        {% if form.phone.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.phone.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        {{ form.company_email.label(class="form-label") }}
+                        {{ form.company_email(class="form-control" + (" is-invalid" if form.company_email.errors else "")) }}
+                        {% if form.company_email.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.company_email.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                {{ form.address.label(class="form-label") }}
+                {{ form.address(class="form-control", rows="3") }}
+            </div>
+        </div>
+
+        <!-- Administrator Account Section -->
+        <div class="form-section">
+            <div class="section-header">
+                <h5><i data-feather="user" width="18" height="18" class="me-2"></i>Administrator Account</h5>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        {{ form.admin_first_name.label(class="form-label") }}
+                        {{ form.admin_first_name(class="form-control" + (" is-invalid" if form.admin_first_name.errors else "")) }}
+                        {% if form.admin_first_name.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.admin_first_name.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        {{ form.admin_last_name.label(class="form-label") }}
+                        {{ form.admin_last_name(class="form-control" + (" is-invalid" if form.admin_last_name.errors else "")) }}
+                        {% if form.admin_last_name.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.admin_last_name.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        {{ form.admin_username.label(class="form-label") }}
+                        {{ form.admin_username(class="form-control" + (" is-invalid" if form.admin_username.errors else "")) }}
+                        {% if form.admin_username.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.admin_username.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Choose a unique username for the administrator account</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        {{ form.admin_email.label(class="form-label") }}
+                        {{ form.admin_email(class="form-control" + (" is-invalid" if form.admin_email.errors else "")) }}
+                        {% if form.admin_email.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.admin_email.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                {{ form.admin_password.label(class="form-label") }}
+                {{ form.admin_password(class="form-control" + (" is-invalid" if form.admin_password.errors else ""), id="adminPassword") }}
+                {% if form.admin_password.errors %}
+                    <div class="invalid-feedback">
+                        {% for error in form.admin_password.errors %}{{ error }}{% endfor %}
+                    </div>
+                {% endif %}
+                <div class="password-requirements">
+                    <strong>Password requirements:</strong>
+                    <ul>
+                        <li>At least 8 characters long</li>
+                        <li>Contains at least one uppercase letter</li>
+                        <li>Contains at least one lowercase letter</li>
+                        <li>Contains at least one number</li>
+                        <li>Contains at least one special character</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="form-group">
+                {{ form.admin_confirm_password.label(class="form-label") }}
+                {{ form.admin_confirm_password(class="form-control" + (" is-invalid" if form.admin_confirm_password.errors else ""), id="adminConfirmPassword") }}
+                {% if form.admin_confirm_password.errors %}
+                    <div class="invalid-feedback">
+                        {% for error in form.admin_confirm_password.errors %}{{ error }}{% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="form-check mb-3">
+            {{ form.terms_accepted(class="form-check-input" + (" is-invalid" if form.terms_accepted.errors else "")) }}
+            {{ form.terms_accepted.label(class="form-check-label") }}
+            {% if form.terms_accepted.errors %}
+                <div class="invalid-feedback">
+                    {% for error in form.terms_accepted.errors %}{{ error }}{% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 btn-lg">
+            <i data-feather="check-circle" width="20" height="20" class="me-2"></i>
+            Create Company Account
+        </button>
+    </form>
+
+    <div class="text-center mt-3">
+        <p class="text-muted">
+            Already have an account? 
+            <a href="{{ url_for('auth.login') }}" class="text-decoration-none">Sign in here</a>
+        </p>
+        <p class="text-muted">
+            Have an invitation code? 
+            <a href="{{ url_for('auth.register') }}" class="text-decoration-none">Register with invitation</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Company code formatting
+document.querySelector('[name="company_code"]').addEventListener('input', function(e) {
+    e.target.value = e.target.value.toUpperCase();
+});
+
+// Password strength validation
+document.getElementById('adminPassword').addEventListener('input', function(e) {
+    const password = e.target.value;
+    const requirements = document.querySelectorAll('.password-requirements li');
+    
+    // Check each requirement
+    const checks = [
+        password.length >= 8,
+        /[A-Z]/.test(password),
+        /[a-z]/.test(password),
+        /\d/.test(password),
+        /[!@#$%^&*(),.?":{}|<>]/.test(password)
+    ];
+    
+    requirements.forEach((req, index) => {
+        if (checks[index]) {
+            req.style.color = 'var(--bs-success)';
+            req.style.textDecoration = 'line-through';
+        } else {
+            req.style.color = 'var(--bs-text-muted)';
+            req.style.textDecoration = 'none';
+        }
+    });
+});
+
+// Password confirmation validation
+document.getElementById('adminConfirmPassword').addEventListener('input', function(e) {
+    const password = document.getElementById('adminPassword').value;
+    const confirmPassword = e.target.value;
+    
+    if (confirmPassword && password !== confirmPassword) {
+        e.target.setCustomValidity('Passwords do not match');
+        e.target.classList.add('is-invalid');
+    } else {
+        e.target.setCustomValidity('');
+        e.target.classList.remove('is-invalid');
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,707 @@
+{% extends "base.html" %}
+
+{% block title %}Update Task - Field Mobile{% endblock %}
+
+{% block extra_css %}
+<style>
+.mobile-form-container {
+    padding: 1rem;
+    min-height: 100vh;
+    background: var(--bs-light);
+}
+
+.mobile-form-header {
+    background: var(--bs-primary);
+    color: white;
+    margin: -1rem -1rem 1.5rem -1rem;
+    padding: 1rem;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.form-card {
+    background: white;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.form-section {
+    margin-bottom: 2rem;
+}
+
+.section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--bs-primary);
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.form-control, .form-select {
+    font-size: 16px; /* Prevent zoom on iOS */
+    min-height: 44px;
+    border-radius: 0.5rem;
+}
+
+.btn {
+    min-height: 44px;
+    font-size: 1rem;
+    border-radius: 0.75rem;
+}
+
+.progress-slider {
+    width: 100%;
+    margin: 1rem 0;
+}
+
+.progress-display {
+    text-align: center;
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--bs-primary);
+    margin: 1rem 0;
+}
+
+.photo-capture {
+    border: 2px dashed var(--bs-border-color);
+    border-radius: 0.75rem;
+    padding: 2rem;
+    text-align: center;
+    margin: 1rem 0;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.photo-capture:hover {
+    border-color: var(--bs-primary);
+    background: var(--bs-primary-bg-subtle);
+}
+
+.photo-preview {
+    max-width: 100%;
+    border-radius: 0.5rem;
+    margin-top: 1rem;
+}
+
+.quick-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    margin: 1rem 0;
+}
+
+.quick-action-btn {
+    background: var(--bs-light);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.quick-action-btn:hover {
+    background: var(--bs-primary-bg-subtle);
+    border-color: var(--bs-primary);
+}
+
+.quick-action-btn.selected {
+    background: var(--bs-primary);
+    color: white;
+    border-color: var(--bs-primary);
+}
+
+.location-info {
+    background: var(--bs-info-bg-subtle);
+    border: 1px solid var(--bs-info-border-subtle);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    margin: 1rem 0;
+    font-size: 0.875rem;
+}
+
+.time-tracker {
+    background: var(--bs-success-bg-subtle);
+    border: 1px solid var(--bs-success-border-subtle);
+    border-radius: 0.75rem;
+    padding: 1rem;
+    text-align: center;
+    margin: 1rem 0;
+}
+
+.timer-display {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--bs-success-text-emphasis);
+}
+
+.voice-input {
+    background: var(--bs-warning-bg-subtle);
+    border: 1px solid var(--bs-warning-border-subtle);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    text-align: center;
+    margin: 1rem 0;
+    cursor: pointer;
+}
+
+.floating-save {
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    width: 56px;
+    height: 56px;
+    background: var(--bs-success);
+    color: white;
+    border-radius: 50%;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    transition: transform 0.2s ease;
+}
+
+.floating-save:hover {
+    transform: scale(1.1);
+    background: var(--bs-success);
+    color: white;
+}
+
+.constraint-item {
+    background: var(--bs-warning-bg-subtle);
+    border: 1px solid var(--bs-warning-border-subtle);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    justify-content: between;
+    align-items: center;
+}
+
+.add-constraint-btn {
+    background: none;
+    border: 1px dashed var(--bs-border-color);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    width: 100%;
+    color: var(--bs-secondary);
+    cursor: pointer;
+}
+
+.add-constraint-btn:hover {
+    border-color: var(--bs-primary);
+    color: var(--bs-primary);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mobile-form-container">
+    <!-- Mobile Header -->
+    <div class="mobile-form-header">
+        <h1>Update Task Progress</h1>
+        <p class="mb-0">{{ task.name if task else 'Quick Update' }}</p>
+    </div>
+
+    <form id="mobileTaskForm" method="POST">
+        {{ form.hidden_tag() if form else '' }}
+        
+        <!-- Progress Section -->
+        <div class="form-card">
+            <div class="section-title">Progress Update</div>
+            
+            <div class="progress-display" id="progressDisplay">50%</div>
+            
+            <input type="range" class="form-range progress-slider" 
+                   id="progressSlider" min="0" max="100" value="50" 
+                   oninput="updateProgressDisplay(this.value)">
+            
+            <div class="quick-actions">
+                <div class="quick-action-btn" onclick="setProgress(0)">
+                    <div>Not Started</div>
+                    <small class="text-muted">0%</small>
+                </div>
+                <div class="quick-action-btn" onclick="setProgress(25)">
+                    <div>Started</div>
+                    <small class="text-muted">25%</small>
+                </div>
+                <div class="quick-action-btn" onclick="setProgress(75)">
+                    <div>Nearly Done</div>
+                    <small class="text-muted">75%</small>
+                </div>
+                <div class="quick-action-btn" onclick="setProgress(100)">
+                    <div>Complete</div>
+                    <small class="text-muted">100%</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Section -->
+        <div class="form-card">
+            <div class="section-title">Task Status</div>
+            
+            <select class="form-select" name="status" id="statusSelect">
+                <option value="not_started">Not Started</option>
+                <option value="in_progress" selected>In Progress</option>
+                <option value="completed">Completed</option>
+                <option value="on_hold">On Hold</option>
+            </select>
+        </div>
+
+        <!-- Time Tracking -->
+        <div class="form-card">
+            <div class="section-title">Time Tracking</div>
+            
+            <div class="time-tracker" onclick="toggleTimer()">
+                <div class="timer-display" id="timerDisplay">00:00:00</div>
+                <button type="button" class="btn btn-success btn-sm mt-2" id="timerButton">
+                    Start Timer
+                </button>
+            </div>
+            
+            <div class="row">
+                <div class="col-6">
+                    <label class="form-label">Start Time</label>
+                    <input type="time" class="form-control" name="start_time" id="startTime">
+                </div>
+                <div class="col-6">
+                    <label class="form-label">End Time</label>
+                    <input type="time" class="form-control" name="end_time" id="endTime">
+                </div>
+            </div>
+        </div>
+
+        <!-- Location Info -->
+        <div class="form-card">
+            <div class="section-title">Location & Notes</div>
+            
+            <div class="location-info" id="locationInfo">
+                <i data-feather="map-pin" width="16" height="16" class="me-2"></i>
+                <span id="locationText">Getting location...</span>
+            </div>
+            
+            <div class="voice-input" onclick="startVoiceInput()">
+                <i data-feather="mic" width="24" height="24" class="mb-2"></i>
+                <div>Tap to add voice notes</div>
+            </div>
+            
+            <textarea class="form-control" name="notes" placeholder="Add progress notes..." rows="3"></textarea>
+        </div>
+
+        <!-- Photo Documentation -->
+        <div class="form-card">
+            <div class="section-title">Photo Documentation</div>
+            
+            <div class="photo-capture" onclick="capturePhoto()">
+                <i data-feather="camera" width="48" height="48" class="mb-2"></i>
+                <div>Take Progress Photo</div>
+                <small class="text-muted">Document current work status</small>
+            </div>
+            
+            <div id="photoPreview"></div>
+        </div>
+
+        <!-- Issues & Constraints -->
+        <div class="form-card">
+            <div class="section-title">Issues & Constraints</div>
+            
+            <div id="constraintsList">
+                <!-- Existing constraints will be listed here -->
+            </div>
+            
+            <button type="button" class="add-constraint-btn" onclick="addConstraint()">
+                <i data-feather="plus" width="16" height="16" class="me-2"></i>
+                Add Issue or Constraint
+            </button>
+        </div>
+
+        <!-- Safety Check -->
+        <div class="form-card">
+            <div class="section-title">Safety Check</div>
+            
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="safetyCheck1" checked>
+                <label class="form-check-label" for="safetyCheck1">
+                    All safety equipment is being used properly
+                </label>
+            </div>
+            
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="safetyCheck2" checked>
+                <label class="form-check-label" for="safetyCheck2">
+                    Work area is clean and organized
+                </label>
+            </div>
+            
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="safetyCheck3" checked>
+                <label class="form-check-label" for="safetyCheck3">
+                    No safety incidents to report
+                </label>
+            </div>
+        </div>
+
+        <!-- Submit Actions -->
+        <div class="form-card">
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i data-feather="save" width="20" height="20" class="me-2"></i>
+                    Save Progress Update
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="saveDraft()">
+                    Save as Draft
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Floating Save Button -->
+    <button class="floating-save" onclick="quickSave()">
+        <i data-feather="check" width="24" height="24"></i>
+    </button>
+</div>
+
+<!-- Photo Capture Modal -->
+<div class="modal fade" id="photoCaptureModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Capture Photo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <video id="cameraPreview" autoplay playsinline style="width: 100%; max-width: 300px; border-radius: 0.5rem;"></video>
+                <canvas id="photoCanvas" style="display: none;"></canvas>
+                <div class="mt-3">
+                    <button type="button" class="btn btn-primary" onclick="takePhoto()">
+                        <i data-feather="camera" width="16" height="16" class="me-2"></i>
+                        Take Photo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let timerInterval;
+let timerRunning = false;
+let timerStartTime;
+let currentStream;
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeMobileForm();
+    getCurrentLocation();
+    setupAutoSave();
+});
+
+function initializeMobileForm() {
+    // Set current time as default start time
+    const now = new Date();
+    document.getElementById('startTime').value = now.toTimeString().slice(0, 5);
+    
+    // Auto-update status based on progress
+    document.getElementById('progressSlider').addEventListener('input', function() {
+        const progress = parseInt(this.value);
+        const statusSelect = document.getElementById('statusSelect');
+        
+        if (progress === 0) {
+            statusSelect.value = 'not_started';
+        } else if (progress === 100) {
+            statusSelect.value = 'completed';
+        } else {
+            statusSelect.value = 'in_progress';
+        }
+    });
+}
+
+function updateProgressDisplay(value) {
+    document.getElementById('progressDisplay').textContent = value + '%';
+    
+    // Update quick action button states
+    document.querySelectorAll('.quick-action-btn').forEach(btn => {
+        btn.classList.remove('selected');
+    });
+}
+
+function setProgress(value) {
+    document.getElementById('progressSlider').value = value;
+    updateProgressDisplay(value);
+    
+    // Update quick action button states
+    document.querySelectorAll('.quick-action-btn').forEach(btn => {
+        btn.classList.remove('selected');
+    });
+    
+    // Highlight selected button
+    event.target.closest('.quick-action-btn').classList.add('selected');
+    
+    // Trigger change event
+    document.getElementById('progressSlider').dispatchEvent(new Event('input'));
+}
+
+function toggleTimer() {
+    if (timerRunning) {
+        stopTimer();
+    } else {
+        startTimer();
+    }
+}
+
+function startTimer() {
+    timerStartTime = Date.now();
+    timerRunning = true;
+    document.getElementById('timerButton').textContent = 'Stop Timer';
+    document.getElementById('timerButton').classList.remove('btn-success');
+    document.getElementById('timerButton').classList.add('btn-danger');
+    
+    timerInterval = setInterval(updateTimer, 1000);
+}
+
+function stopTimer() {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    document.getElementById('timerButton').textContent = 'Start Timer';
+    document.getElementById('timerButton').classList.remove('btn-danger');
+    document.getElementById('timerButton').classList.add('btn-success');
+    
+    // Set end time
+    const now = new Date();
+    document.getElementById('endTime').value = now.toTimeString().slice(0, 5);
+}
+
+function updateTimer() {
+    const elapsed = Date.now() - timerStartTime;
+    const hours = Math.floor(elapsed / 3600000);
+    const minutes = Math.floor((elapsed % 3600000) / 60000);
+    const seconds = Math.floor((elapsed % 60000) / 1000);
+    
+    const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    document.getElementById('timerDisplay').textContent = timeString;
+}
+
+function getCurrentLocation() {
+    if ('geolocation' in navigator) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const lat = position.coords.latitude.toFixed(6);
+                const lon = position.coords.longitude.toFixed(6);
+                document.getElementById('locationText').textContent = `${lat}, ${lon}`;
+                
+                // Store for form submission
+                const form = document.getElementById('mobileTaskForm');
+                let locationInput = form.querySelector('[name="location"]');
+                if (!locationInput) {
+                    locationInput = document.createElement('input');
+                    locationInput.type = 'hidden';
+                    locationInput.name = 'location';
+                    form.appendChild(locationInput);
+                }
+                locationInput.value = `${lat},${lon}`;
+            },
+            function(error) {
+                document.getElementById('locationText').textContent = 'Location unavailable';
+            },
+            { timeout: 10000, enableHighAccuracy: true }
+        );
+    } else {
+        document.getElementById('locationText').textContent = 'Location not supported';
+    }
+}
+
+function startVoiceInput() {
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-US';
+        
+        recognition.onstart = function() {
+            document.querySelector('.voice-input').innerHTML = '<i data-feather="mic" width="24" height="24" class="mb-2 text-danger"></i><div>Listening...</div>';
+            feather.replace();
+        };
+        
+        recognition.onresult = function(event) {
+            const transcript = event.results[0][0].transcript;
+            const notesField = document.querySelector('[name="notes"]');
+            notesField.value += (notesField.value ? '\n' : '') + transcript;
+        };
+        
+        recognition.onerror = function(event) {
+            alert('Voice input error: ' + event.error);
+        };
+        
+        recognition.onend = function() {
+            document.querySelector('.voice-input').innerHTML = '<i data-feather="mic" width="24" height="24" class="mb-2"></i><div>Tap to add voice notes</div>';
+            feather.replace();
+        };
+        
+        recognition.start();
+    } else {
+        alert('Voice input not supported on this device');
+    }
+}
+
+function capturePhoto() {
+    const modal = new bootstrap.Modal(document.getElementById('photoCaptureModal'));
+    modal.show();
+    
+    // Access camera
+    navigator.mediaDevices.getUserMedia({ 
+        video: { 
+            facingMode: 'environment',  // Use back camera
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+        } 
+    })
+    .then(function(stream) {
+        currentStream = stream;
+        const video = document.getElementById('cameraPreview');
+        video.srcObject = stream;
+    })
+    .catch(function(error) {
+        alert('Camera access denied or not available');
+        modal.hide();
+    });
+}
+
+function takePhoto() {
+    const video = document.getElementById('cameraPreview');
+    const canvas = document.getElementById('photoCanvas');
+    const context = canvas.getContext('2d');
+    
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    context.drawImage(video, 0, 0);
+    
+    // Convert to blob and display preview
+    canvas.toBlob(function(blob) {
+        const url = URL.createObjectURL(blob);
+        const preview = document.getElementById('photoPreview');
+        preview.innerHTML = `<img src="${url}" class="photo-preview" alt="Progress photo">`;
+        
+        // Store for form submission
+        const form = document.getElementById('mobileTaskForm');
+        let fileInput = form.querySelector('[name="photo"]');
+        if (!fileInput) {
+            fileInput = document.createElement('input');
+            fileInput.type = 'hidden';
+            fileInput.name = 'photo_data';
+            form.appendChild(fileInput);
+        }
+        
+        // Convert blob to base64
+        const reader = new FileReader();
+        reader.onload = function() {
+            fileInput.value = reader.result;
+        };
+        reader.readAsDataURL(blob);
+        
+        // Stop camera
+        if (currentStream) {
+            currentStream.getTracks().forEach(track => track.stop());
+        }
+        
+        // Close modal
+        bootstrap.Modal.getInstance(document.getElementById('photoCaptureModal')).hide();
+    }, 'image/jpeg', 0.8);
+}
+
+function addConstraint() {
+    const constraint = prompt('Describe the issue or constraint:');
+    if (constraint) {
+        const constraintsList = document.getElementById('constraintsList');
+        const constraintDiv = document.createElement('div');
+        constraintDiv.className = 'constraint-item';
+        constraintDiv.innerHTML = `
+            <span>${constraint}</span>
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeConstraint(this)">
+                <i data-feather="x" width="14" height="14"></i>
+            </button>
+        `;
+        constraintsList.appendChild(constraintDiv);
+        feather.replace();
+        
+        // Add hidden input for form submission
+        const hiddenInput = document.createElement('input');
+        hiddenInput.type = 'hidden';
+        hiddenInput.name = 'constraints[]';
+        hiddenInput.value = constraint;
+        constraintDiv.appendChild(hiddenInput);
+    }
+}
+
+function removeConstraint(button) {
+    button.closest('.constraint-item').remove();
+}
+
+function quickSave() {
+    // Save current form state without full submission
+    saveDraft();
+    
+    // Show success feedback
+    const btn = document.querySelector('.floating-save');
+    const originalContent = btn.innerHTML;
+    btn.innerHTML = '<i data-feather="check" width="24" height="24"></i>';
+    btn.style.background = 'var(--bs-success)';
+    
+    setTimeout(() => {
+        btn.innerHTML = originalContent;
+        btn.style.background = '';
+    }, 2000);
+}
+
+function saveDraft() {
+    const formData = new FormData(document.getElementById('mobileTaskForm'));
+    const draftData = {};
+    
+    for (let [key, value] of formData.entries()) {
+        draftData[key] = value;
+    }
+    
+    // Add form state
+    draftData.progress = document.getElementById('progressSlider').value;
+    draftData.timestamp = Date.now();
+    
+    localStorage.setItem('taskFormDraft', JSON.stringify(draftData));
+    alert('Draft saved locally');
+}
+
+function setupAutoSave() {
+    // Auto-save every 30 seconds
+    setInterval(function() {
+        if (document.getElementById('mobileTaskForm').checkValidity()) {
+            saveDraft();
+        }
+    }, 30000);
+    
+    // Save before page unload
+    window.addEventListener('beforeunload', function() {
+        saveDraft();
+    });
+}
+
+// Haptic feedback for mobile interactions
+function hapticFeedback() {
+    if ('vibrate' in navigator) {
+        navigator.vibrate(50);
+    }
+}
+
+// Add haptic feedback to interactive elements
+document.addEventListener('click', function(e) {
+    if (e.target.closest('.quick-action-btn, .floating-save, .btn')) {
+        hapticFeedback();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account - Construction Scheduler{% endblock %}
+
+{% block extra_css %}
+<style>
+.auth-container {
+    max-width: 480px;
+    margin: 2rem auto;
+    padding: 2rem;
+    background: var(--bs-body-bg);
+    border-radius: 1rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+.auth-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.auth-header h1 {
+    font-size: 1.75rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.password-requirements {
+    font-size: 0.875rem;
+    color: var(--bs-text-muted);
+    margin-top: 0.5rem;
+}
+
+.password-requirements ul {
+    padding-left: 1.25rem;
+    margin: 0.5rem 0 0 0;
+}
+
+.password-requirements li {
+    margin-bottom: 0.25rem;
+}
+
+.invitation-info {
+    background: var(--bs-primary-bg-subtle);
+    border: 1px solid var(--bs-primary-border-subtle);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.company-info {
+    background: var(--bs-light);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-header">
+        <i data-feather="user-plus" class="mb-3" width="48" height="48"></i>
+        <h1>Create Your Account</h1>
+        <p class="text-muted">Complete your registration to get started</p>
+    </div>
+
+    {% if invitation %}
+    <div class="invitation-info">
+        <h6><i data-feather="mail" width="16" height="16" class="me-2"></i>Invitation Details</h6>
+        <p class="mb-2"><strong>Company:</strong> {{ invitation.company.name }}</p>
+        <p class="mb-2"><strong>Role:</strong> {{ invitation.role.title() }}</p>
+        <p class="mb-0"><strong>Invited by:</strong> {{ invitation.invited_by.full_name or invitation.invited_by.username }}</p>
+    </div>
+    {% else %}
+    <div class="company-info">
+        <h6><i data-feather="building" width="16" height="16" class="me-2"></i>Company Registration</h6>
+        <p class="mb-0">Create a new company account to get started with project scheduling.</p>
+    </div>
+    {% endif %}
+
+    <form method="POST" id="registrationForm">
+        {{ form.hidden_tag() }}
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group">
+                    {{ form.first_name.label(class="form-label") }}
+                    {{ form.first_name(class="form-control" + (" is-invalid" if form.first_name.errors else "")) }}
+                    {% if form.first_name.errors %}
+                        <div class="invalid-feedback">
+                            {% for error in form.first_name.errors %}{{ error }}{% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group">
+                    {{ form.last_name.label(class="form-label") }}
+                    {{ form.last_name(class="form-control" + (" is-invalid" if form.last_name.errors else "")) }}
+                    {% if form.last_name.errors %}
+                        <div class="invalid-feedback">
+                            {% for error in form.last_name.errors %}{{ error }}{% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            {{ form.username.label(class="form-label") }}
+            {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else "")) }}
+            {% if form.username.errors %}
+                <div class="invalid-feedback">
+                    {% for error in form.username.errors %}{{ error }}{% endfor %}
+                </div>
+            {% endif %}
+            <div class="form-text">Choose a unique username for your account</div>
+        </div>
+
+        <div class="form-group">
+            {{ form.email.label(class="form-label") }}
+            {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), readonly=invitation is not none) }}
+            {% if form.email.errors %}
+                <div class="invalid-feedback">
+                    {% for error in form.email.errors %}{{ error }}{% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        {% if not invitation %}
+        <div class="form-group">
+            {{ form.company_name.label(class="form-label") }}
+            {{ form.company_name(class="form-control" + (" is-invalid" if form.company_name.errors else "")) }}
+            {% if form.company_name.errors %}
+                <div class="invalid-feedback">
+                    {% for error in form.company_name.errors %}{{ error }}{% endfor %}
+                </div>
+            {% endif %}
+            <div class="form-text">Your company or organization name</div>
+        </div>
+
+        <div class="form-group">
+            {{ form.company_code.label(class="form-label") }}
+            {{ form.company_code(class="form-control" + (" is-invalid" if form.company_code.errors else "")) }}
+            {% if form.company_code.errors %}
+                <div class="invalid-feedback">
+                    {% for error in form.company_code.errors %}{{ error }}{% endfor %}
+                </div>
+            {% endif %}
+            <div class="form-text">Short code for your company (2-10 characters)</div>
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+            {{ form.password.label(class="form-label") }}
+            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), id="password") }}
+            {% if form.password.errors %}
+                <div class="invalid-feedback">
+                    {% for error in form.password.errors %}{{ error }}{% endfor %}
+                </div>
+            {% endif %}
+            <div class="password-requirements">
+                <strong>Password requirements:</strong>
+                <ul>
+                    <li>At least 8 characters long</li>
+                    <li>Contains at least one uppercase letter</li>
+                    <li>Contains at least one lowercase letter</li>
+                    <li>Contains at least one number</li>
+                    <li>Contains at least one special character</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="form-group">
+            {{ form.confirm_password.label(class="form-label") }}
+            {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), id="confirmPassword") }}
+            {% if form.confirm_password.errors %}
+                <div class="invalid-feedback">
+                    {% for error in form.confirm_password.errors %}{{ error }}{% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="form-check mb-3">
+            {{ form.terms_accepted(class="form-check-input" + (" is-invalid" if form.terms_accepted.errors else "")) }}
+            {{ form.terms_accepted.label(class="form-check-label") }}
+            {% if form.terms_accepted.errors %}
+                <div class="invalid-feedback">
+                    {% for error in form.terms_accepted.errors %}{{ error }}{% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 btn-lg">
+            <i data-feather="user-check" width="20" height="20" class="me-2"></i>
+            Create Account
+        </button>
+    </form>
+
+    <div class="text-center mt-3">
+        <p class="text-muted">
+            Already have an account? 
+            <a href="{{ url_for('auth.login') }}" class="text-decoration-none">Sign in here</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Password strength validation
+document.getElementById('password').addEventListener('input', function(e) {
+    const password = e.target.value;
+    const requirements = document.querySelectorAll('.password-requirements li');
+    
+    // Check each requirement
+    const checks = [
+        password.length >= 8,
+        /[A-Z]/.test(password),
+        /[a-z]/.test(password),
+        /\d/.test(password),
+        /[!@#$%^&*(),.?":{}|<>]/.test(password)
+    ];
+    
+    requirements.forEach((req, index) => {
+        if (checks[index]) {
+            req.style.color = 'var(--bs-success)';
+            req.style.textDecoration = 'line-through';
+        } else {
+            req.style.color = 'var(--bs-text-muted)';
+            req.style.textDecoration = 'none';
+        }
+    });
+});
+
+// Password confirmation validation
+document.getElementById('confirmPassword').addEventListener('input', function(e) {
+    const password = document.getElementById('password').value;
+    const confirmPassword = e.target.value;
+    
+    if (confirmPassword && password !== confirmPassword) {
+        e.target.setCustomValidity('Passwords do not match');
+        e.target.classList.add('is-invalid');
+    } else {
+        e.target.setCustomValidity('');
+        e.target.classList.remove('is-invalid');
+    }
+});
+</script>
+{% endblock %}

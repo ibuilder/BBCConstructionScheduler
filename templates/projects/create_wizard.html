@@ -1,0 +1,750 @@
+{% extends "base.html" %}
+
+{% block title %}Create New Project - Construction Scheduler{% endblock %}
+
+{% block extra_css %}
+<style>
+.wizard-container {
+    max-width: 900px;
+    margin: 2rem auto;
+}
+
+.wizard-header {
+    background: var(--bs-primary);
+    color: white;
+    padding: 2rem;
+    border-radius: 1rem 1rem 0 0;
+    text-align: center;
+}
+
+.wizard-body {
+    background: var(--bs-body-bg);
+    border-radius: 0 0 1rem 1rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+}
+
+.wizard-steps {
+    display: flex;
+    background: var(--bs-light);
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.wizard-step {
+    flex: 1;
+    padding: 1rem;
+    text-align: center;
+    border-right: 1px solid var(--bs-border-color);
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.wizard-step:last-child {
+    border-right: none;
+}
+
+.wizard-step.active {
+    background: var(--bs-primary);
+    color: white;
+}
+
+.wizard-step.completed {
+    background: var(--bs-success);
+    color: white;
+}
+
+.wizard-step-number {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--bs-secondary);
+    color: white;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.5rem;
+    font-weight: bold;
+}
+
+.wizard-step.active .wizard-step-number {
+    background: white;
+    color: var(--bs-primary);
+}
+
+.wizard-step.completed .wizard-step-number {
+    background: white;
+    color: var(--bs-success);
+}
+
+.wizard-content {
+    padding: 2rem;
+    min-height: 500px;
+}
+
+.step-content {
+    display: none;
+}
+
+.step-content.active {
+    display: block;
+}
+
+.template-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.template-card {
+    border: 2px solid var(--bs-border-color);
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+}
+
+.template-card:hover {
+    border-color: var(--bs-primary);
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+}
+
+.template-card.selected {
+    border-color: var(--bs-primary);
+    background: var(--bs-primary-bg-subtle);
+}
+
+.template-icon {
+    font-size: 2.5rem;
+    color: var(--bs-primary);
+    margin-bottom: 1rem;
+}
+
+.wizard-navigation {
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    padding: 1.5rem 2rem;
+    background: var(--bs-light);
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.form-section {
+    margin-bottom: 2rem;
+}
+
+.section-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: var(--bs-primary);
+    border-bottom: 2px solid var(--bs-primary);
+    padding-bottom: 0.5rem;
+}
+
+.phase-template {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    background: var(--bs-light);
+}
+
+.progress-indicator {
+    width: 100%;
+    height: 6px;
+    background: var(--bs-light);
+    border-radius: 3px;
+    margin-bottom: 1rem;
+}
+
+.progress-bar {
+    height: 100%;
+    background: var(--bs-primary);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wizard-container">
+    <div class="wizard-header">
+        <i data-feather="plus-circle" width="48" height="48" class="mb-3"></i>
+        <h1>Create New Project</h1>
+        <p class="mb-0">Set up your construction project with our guided wizard</p>
+    </div>
+
+    <div class="wizard-body">
+        <div class="wizard-steps">
+            <div class="wizard-step active" data-step="1">
+                <div class="wizard-step-number">1</div>
+                <div>Project Type</div>
+            </div>
+            <div class="wizard-step" data-step="2">
+                <div class="wizard-step-number">2</div>
+                <div>Basic Info</div>
+            </div>
+            <div class="wizard-step" data-step="3">
+                <div class="wizard-step-number">3</div>
+                <div>Project Setup</div>
+            </div>
+            <div class="wizard-step" data-step="4">
+                <div class="wizard-step-number">4</div>
+                <div>Review</div>
+            </div>
+        </div>
+
+        <div class="wizard-content">
+            <div class="progress-indicator">
+                <div class="progress-bar" style="width: 25%"></div>
+            </div>
+
+            <form id="projectWizardForm" method="POST">
+                {{ form.hidden_tag() }}
+
+                <!-- Step 1: Project Template Selection -->
+                <div class="step-content active" data-step="1">
+                    <h3 class="section-title">Choose Your Project Type</h3>
+                    <p class="text-muted mb-4">Select a template that best matches your construction project type</p>
+
+                    <div class="template-grid">
+                        <div class="template-card" data-template="commercial">
+                            <div class="template-icon">🏢</div>
+                            <h5>Commercial Building</h5>
+                            <p class="text-muted">Office buildings, retail spaces, warehouses</p>
+                            <ul class="text-start small text-muted">
+                                <li>Site preparation & excavation</li>
+                                <li>Foundation & structural work</li>
+                                <li>MEP systems installation</li>
+                                <li>Interior fit-out</li>
+                            </ul>
+                        </div>
+
+                        <div class="template-card" data-template="residential">
+                            <div class="template-icon">🏠</div>
+                            <h5>Residential</h5>
+                            <p class="text-muted">Single/multi-family homes, condos</p>
+                            <ul class="text-start small text-muted">
+                                <li>Permitting & approvals</li>
+                                <li>Foundation & framing</li>
+                                <li>Utilities & insulation</li>
+                                <li>Finish work</li>
+                            </ul>
+                        </div>
+
+                        <div class="template-card" data-template="infrastructure">
+                            <div class="template-icon">🛣️</div>
+                            <h5>Infrastructure</h5>
+                            <p class="text-muted">Roads, bridges, utilities</p>
+                            <ul class="text-start small text-muted">
+                                <li>Survey & design</li>
+                                <li>Earthwork & grading</li>
+                                <li>Structural construction</li>
+                                <li>Systems & testing</li>
+                            </ul>
+                        </div>
+
+                        <div class="template-card" data-template="renovation">
+                            <div class="template-icon">🔨</div>
+                            <h5>Renovation</h5>
+                            <p class="text-muted">Remodeling and renovation projects</p>
+                            <ul class="text-start small text-muted">
+                                <li>Demolition & removal</li>
+                                <li>Structural modifications</li>
+                                <li>Systems upgrade</li>
+                                <li>Finishing & cleanup</li>
+                            </ul>
+                        </div>
+
+                        <div class="template-card" data-template="custom">
+                            <div class="template-icon">⚙️</div>
+                            <h5>Custom Project</h5>
+                            <p class="text-muted">Start from scratch with blank template</p>
+                            <ul class="text-start small text-muted">
+                                <li>Define your own phases</li>
+                                <li>Custom task structures</li>
+                                <li>Flexible scheduling</li>
+                                <li>Tailored workflows</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="project_template" id="projectTemplate" value="">
+                </div>
+
+                <!-- Step 2: Basic Information -->
+                <div class="step-content" data-step="2">
+                    <h3 class="section-title">Project Information</h3>
+                    <p class="text-muted mb-4">Enter the basic details for your project</p>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                {{ form.name.label(class="form-label") }}
+                                {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+                                {% if form.name.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.name.errors %}{{ error }}{% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                {{ form.project_number.label(class="form-label") }}
+                                {{ form.project_number(class="form-control") }}
+                                <div class="form-text">Internal project reference number</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        {{ form.description.label(class="form-label") }}
+                        {{ form.description(class="form-control", rows="4") }}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                {{ form.client_name.label(class="form-label") }}
+                                {{ form.client_name(class="form-control") }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                {{ form.location.label(class="form-label") }}
+                                {{ form.location(class="form-control") }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group mb-3">
+                                {{ form.start_date.label(class="form-label") }}
+                                {{ form.start_date(class="form-control" + (" is-invalid" if form.start_date.errors else "")) }}
+                                {% if form.start_date.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.start_date.errors %}{{ error }}{% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group mb-3">
+                                {{ form.end_date.label(class="form-label") }}
+                                {{ form.end_date(class="form-control" + (" is-invalid" if form.end_date.errors else "")) }}
+                                {% if form.end_date.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.end_date.errors %}{{ error }}{% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group mb-3">
+                                {{ form.budget.label(class="form-label") }}
+                                {{ form.budget(class="form-control") }}
+                                <div class="form-text">Total project budget</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Project Setup -->
+                <div class="step-content" data-step="3">
+                    <h3 class="section-title">Project Configuration</h3>
+                    <p class="text-muted mb-4">Configure project settings and initial setup</p>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                {{ form.project_manager_id.label(class="form-label") }}
+                                {{ form.project_manager_id(class="form-select") }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                {{ form.status.label(class="form-label") }}
+                                {{ form.status(class="form-select") }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h5>Initial Project Phases</h5>
+                        <p class="text-muted">Based on your selected template, we'll create the following phases:</p>
+                        
+                        <div id="phasePreview">
+                            <!-- Phases will be populated by JavaScript based on template -->
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h5>Linear Scheduling Setup</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Location Units</label>
+                                    <select class="form-select" name="location_units">
+                                        <option value="meters">Meters</option>
+                                        <option value="feet">Feet</option>
+                                        <option value="stations">Stations</option>
+                                        <option value="floors">Floors</option>
+                                        <option value="units">Units</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Total Project Length/Size</label>
+                                    <input type="number" class="form-control" name="project_length" step="0.1" placeholder="e.g., 1000">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Review -->
+                <div class="step-content" data-step="4">
+                    <h3 class="section-title">Review Project Details</h3>
+                    <p class="text-muted mb-4">Please review all project information before creating</p>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h6><i data-feather="info" width="16" height="16" class="me-2"></i>Project Summary</h6>
+                        </div>
+                        <div class="card-body">
+                            <div id="projectSummary">
+                                <!-- Summary will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info mt-3">
+                        <i data-feather="info" width="16" height="16" class="me-2"></i>
+                        <strong>Next Steps:</strong> After creating your project, you'll be able to:
+                        <ul class="mb-0 mt-2">
+                            <li>Add detailed tasks and subtasks</li>
+                            <li>Assign resources and team members</li>
+                            <li>Set up dependencies and constraints</li>
+                            <li>Import existing schedules (.mpp, .xer files)</li>
+                            <li>Configure pull planning workflows</li>
+                        </ul>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="wizard-navigation">
+            <button type="button" id="prevBtn" class="btn btn-outline-secondary" disabled>
+                <i data-feather="chevron-left" width="16" height="16" class="me-1"></i>
+                Previous
+            </button>
+            
+            <div class="text-muted">
+                Step <span id="currentStep">1</span> of 4
+            </div>
+
+            <button type="button" id="nextBtn" class="btn btn-primary">
+                Next
+                <i data-feather="chevron-right" width="16" height="16" class="ms-1"></i>
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Project templates configuration
+const projectTemplates = {
+    commercial: {
+        phases: [
+            { name: "Site Preparation", duration: 14, description: "Site clearing, excavation, utilities" },
+            { name: "Foundation", duration: 21, description: "Foundation and below-grade work" },
+            { name: "Structural", duration: 45, description: "Steel/concrete frame construction" },
+            { name: "Envelope", duration: 30, description: "Roofing, exterior walls, windows" },
+            { name: "MEP Rough-in", duration: 28, description: "Mechanical, electrical, plumbing" },
+            { name: "Interior", duration: 35, description: "Drywall, flooring, finish work" },
+            { name: "Final", duration: 14, description: "Testing, inspection, handover" }
+        ]
+    },
+    residential: {
+        phases: [
+            { name: "Permits & Approvals", duration: 10, description: "Building permits and approvals" },
+            { name: "Site Work", duration: 7, description: "Site preparation and utilities" },
+            { name: "Foundation", duration: 14, description: "Foundation and basement" },
+            { name: "Framing", duration: 21, description: "Structural framing" },
+            { name: "MEP & Insulation", duration: 18, description: "Utilities and insulation" },
+            { name: "Finish Work", duration: 28, description: "Interior and exterior finishes" },
+            { name: "Final Inspection", duration: 7, description: "Final inspections and cleanup" }
+        ]
+    },
+    infrastructure: {
+        phases: [
+            { name: "Survey & Design", duration: 21, description: "Surveying and final design" },
+            { name: "Permitting", duration: 14, description: "Permits and environmental" },
+            { name: "Earthwork", duration: 35, description: "Excavation and grading" },
+            { name: "Structural", duration: 42, description: "Bridge/roadway construction" },
+            { name: "Systems", duration: 28, description: "Traffic, lighting, utilities" },
+            { name: "Testing & Commissioning", duration: 14, description: "Testing and final acceptance" }
+        ]
+    },
+    renovation: {
+        phases: [
+            { name: "Planning & Permits", duration: 10, description: "Design and permit approval" },
+            { name: "Demolition", duration: 7, description: "Selective demolition" },
+            { name: "Structural", duration: 14, description: "Structural modifications" },
+            { name: "MEP Upgrades", duration: 18, description: "Systems upgrade and rough-in" },
+            { name: "Finishes", duration: 21, description: "New finishes and fixtures" },
+            { name: "Cleanup & Handover", duration: 5, description: "Final cleanup and handover" }
+        ]
+    },
+    custom: {
+        phases: []
+    }
+};
+
+let currentStep = 1;
+let selectedTemplate = null;
+
+// Initialize wizard
+document.addEventListener('DOMContentLoaded', function() {
+    setupTemplateSelection();
+    setupNavigation();
+    setupFormValidation();
+    updateProjectManagerOptions();
+});
+
+function setupTemplateSelection() {
+    document.querySelectorAll('.template-card').forEach(card => {
+        card.addEventListener('click', function() {
+            // Remove previous selection
+            document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+            
+            // Select current card
+            this.classList.add('selected');
+            selectedTemplate = this.dataset.template;
+            document.getElementById('projectTemplate').value = selectedTemplate;
+            
+            // Enable next button
+            document.getElementById('nextBtn').disabled = false;
+            
+            // Update phase preview for step 3
+            updatePhasePreview();
+        });
+    });
+}
+
+function setupNavigation() {
+    document.getElementById('nextBtn').addEventListener('click', function() {
+        if (validateCurrentStep()) {
+            if (currentStep < 4) {
+                if (currentStep === 3) {
+                    // Generate summary before final step
+                    generateProjectSummary();
+                    this.textContent = 'Create Project';
+                    this.innerHTML = '<i data-feather="check" width="16" height="16" class="me-1"></i>Create Project';
+                } else if (currentStep === 4) {
+                    // Submit form
+                    document.getElementById('projectWizardForm').submit();
+                    return;
+                }
+                
+                goToStep(currentStep + 1);
+            }
+        }
+    });
+
+    document.getElementById('prevBtn').addEventListener('click', function() {
+        if (currentStep > 1) {
+            goToStep(currentStep - 1);
+        }
+    });
+
+    // Make steps clickable
+    document.querySelectorAll('.wizard-step').forEach(step => {
+        step.addEventListener('click', function() {
+            const stepNumber = parseInt(this.dataset.step);
+            if (stepNumber < currentStep || (stepNumber === currentStep + 1 && validateCurrentStep())) {
+                goToStep(stepNumber);
+            }
+        });
+    });
+}
+
+function goToStep(step) {
+    // Hide current step
+    document.querySelector(`.step-content[data-step="${currentStep}"]`).classList.remove('active');
+    document.querySelector(`.wizard-step[data-step="${currentStep}"]`).classList.remove('active');
+    
+    // Mark completed steps
+    if (step > currentStep) {
+        document.querySelector(`.wizard-step[data-step="${currentStep}"]`).classList.add('completed');
+    }
+    
+    // Show new step
+    currentStep = step;
+    document.querySelector(`.step-content[data-step="${currentStep}"]`).classList.add('active');
+    document.querySelector(`.wizard-step[data-step="${currentStep}"]`).classList.add('active');
+    
+    // Update navigation
+    document.getElementById('prevBtn').disabled = currentStep === 1;
+    document.getElementById('currentStep').textContent = currentStep;
+    
+    // Update progress bar
+    const progress = (currentStep / 4) * 100;
+    document.querySelector('.progress-bar').style.width = `${progress}%`;
+    
+    // Update next button text
+    const nextBtn = document.getElementById('nextBtn');
+    if (currentStep === 4) {
+        nextBtn.innerHTML = '<i data-feather="check" width="16" height="16" class="me-1"></i>Create Project';
+    } else {
+        nextBtn.innerHTML = 'Next <i data-feather="chevron-right" width="16" height="16" class="ms-1"></i>';
+    }
+    
+    // Re-render feather icons
+    feather.replace();
+}
+
+function validateCurrentStep() {
+    switch (currentStep) {
+        case 1:
+            if (!selectedTemplate) {
+                alert('Please select a project template');
+                return false;
+            }
+            break;
+        case 2:
+            const requiredFields = ['name', 'start_date', 'end_date'];
+            for (const field of requiredFields) {
+                const input = document.querySelector(`[name="${field}"]`);
+                if (!input.value.trim()) {
+                    alert(`Please fill in the ${field.replace('_', ' ')}`);
+                    input.focus();
+                    return false;
+                }
+            }
+            
+            // Validate dates
+            const startDate = new Date(document.querySelector('[name="start_date"]').value);
+            const endDate = new Date(document.querySelector('[name="end_date"]').value);
+            if (endDate <= startDate) {
+                alert('End date must be after start date');
+                return false;
+            }
+            break;
+    }
+    return true;
+}
+
+function updatePhasePreview() {
+    const phasePreview = document.getElementById('phasePreview');
+    if (!selectedTemplate || !projectTemplates[selectedTemplate]) {
+        phasePreview.innerHTML = '<p class="text-muted">No phases defined for custom projects</p>';
+        return;
+    }
+    
+    const phases = projectTemplates[selectedTemplate].phases;
+    let html = '';
+    
+    phases.forEach((phase, index) => {
+        html += `
+            <div class="phase-template">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6>${phase.name}</h6>
+                        <p class="text-muted mb-0">${phase.description}</p>
+                    </div>
+                    <span class="badge bg-primary">${phase.duration} days</span>
+                </div>
+            </div>
+        `;
+    });
+    
+    phasePreview.innerHTML = html;
+}
+
+function generateProjectSummary() {
+    const formData = new FormData(document.getElementById('projectWizardForm'));
+    const template = projectTemplates[selectedTemplate];
+    
+    let html = `
+        <div class="row">
+            <div class="col-md-6">
+                <strong>Project Name:</strong><br>
+                ${formData.get('name') || 'Not specified'}<br><br>
+                
+                <strong>Project Number:</strong><br>
+                ${formData.get('project_number') || 'Auto-generated'}<br><br>
+                
+                <strong>Client:</strong><br>
+                ${formData.get('client_name') || 'Not specified'}<br><br>
+                
+                <strong>Location:</strong><br>
+                ${formData.get('location') || 'Not specified'}
+            </div>
+            <div class="col-md-6">
+                <strong>Start Date:</strong><br>
+                ${formData.get('start_date')}<br><br>
+                
+                <strong>End Date:</strong><br>
+                ${formData.get('end_date')}<br><br>
+                
+                <strong>Budget:</strong><br>
+                $${formData.get('budget') || '0'}<br><br>
+                
+                <strong>Template:</strong><br>
+                ${selectedTemplate.charAt(0).toUpperCase() + selectedTemplate.slice(1)}
+            </div>
+        </div>
+    `;
+    
+    if (template && template.phases.length > 0) {
+        html += `
+            <hr>
+            <strong>Initial Phases (${template.phases.length}):</strong><br>
+            <ul class="mt-2">
+        `;
+        template.phases.forEach(phase => {
+            html += `<li>${phase.name} (${phase.duration} days)</li>`;
+        });
+        html += '</ul>';
+    }
+    
+    document.getElementById('projectSummary').innerHTML = html;
+}
+
+function updateProjectManagerOptions() {
+    // TODO: Fetch available project managers via AJAX
+    // For now, this would be populated server-side
+}
+
+function setupFormValidation() {
+    // Real-time validation for date fields
+    const startDateInput = document.querySelector('[name="start_date"]');
+    const endDateInput = document.querySelector('[name="end_date"]');
+    
+    function validateDates() {
+        if (startDateInput.value && endDateInput.value) {
+            const startDate = new Date(startDateInput.value);
+            const endDate = new Date(endDateInput.value);
+            
+            if (endDate <= startDate) {
+                endDateInput.setCustomValidity('End date must be after start date');
+            } else {
+                endDateInput.setCustomValidity('');
+            }
+        }
+    }
+    
+    startDateInput.addEventListener('change', validateDates);
+    endDateInput.addEventListener('change', validateDates);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}Invite User - Construction Scheduler{% endblock %}
+
+{% block extra_css %}
+<style>
+.invite-container {
+    max-width: 600px;
+    margin: 2rem auto;
+}
+
+.invite-card {
+    background: var(--bs-body-bg);
+    border-radius: 1rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+}
+
+.invite-header {
+    background: var(--bs-primary);
+    color: white;
+    padding: 2rem;
+    text-align: center;
+}
+
+.invite-body {
+    padding: 2rem;
+}
+
+.role-info {
+    background: var(--bs-light);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.role-option {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.role-option:hover {
+    border-color: var(--bs-primary);
+    background: var(--bs-primary-bg-subtle);
+}
+
+.role-option.selected {
+    border-color: var(--bs-primary);
+    background: var(--bs-primary-bg-subtle);
+}
+
+.role-option input[type="radio"] {
+    margin-right: 0.75rem;
+}
+
+.pending-invitations {
+    margin-top: 2rem;
+}
+
+.invitation-item {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="invite-container">
+    <div class="invite-card">
+        <div class="invite-header">
+            <i data-feather="user-plus" width="48" height="48" class="mb-3"></i>
+            <h2>Invite Team Member</h2>
+            <p class="mb-0">Add a new user to {{ current_user.company.name }}</p>
+        </div>
+
+        <div class="invite-body">
+            <form method="POST" id="inviteForm">
+                {{ form.hidden_tag() }}
+
+                <div class="form-group mb-3">
+                    {{ form.email.label(class="form-label") }}
+                    {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else "")) }}
+                    {% if form.email.errors %}
+                        <div class="invalid-feedback">
+                            {% for error in form.email.errors %}{{ error }}{% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="form-text">An invitation will be sent to this email address</div>
+                </div>
+
+                <div class="form-group mb-3">
+                    <label class="form-label">Role Assignment</label>
+                    <div class="role-info">
+                        <small class="text-muted">Select the appropriate role for this user based on their responsibilities</small>
+                    </div>
+                    
+                    <div class="role-option" onclick="selectRole('admin')">
+                        {{ form.role(value="admin", id="role_admin") }}
+                        <div>
+                            <strong>Administrator</strong>
+                            <div class="text-muted small">Full system access, user management, all project permissions</div>
+                        </div>
+                    </div>
+
+                    <div class="role-option" onclick="selectRole('manager')">
+                        {{ form.role(value="manager", id="role_manager") }}
+                        <div>
+                            <strong>Project Manager</strong>
+                            <div class="text-muted small">Create/edit projects, manage schedules, assign resources</div>
+                        </div>
+                    </div>
+
+                    <div class="role-option" onclick="selectRole('scheduler')">
+                        {{ form.role(value="scheduler", id="role_scheduler") }}
+                        <div>
+                            <strong>Scheduler</strong>
+                            <div class="text-muted small">Edit schedules, update tasks, manage pull planning</div>
+                        </div>
+                    </div>
+
+                    <div class="role-option" onclick="selectRole('viewer')">
+                        {{ form.role(value="viewer", id="role_viewer") }}
+                        <div>
+                            <strong>Viewer</strong>
+                            <div class="text-muted small">View-only access to projects and reports</div>
+                        </div>
+                    </div>
+
+                    {% if form.role.errors %}
+                        <div class="text-danger mt-2">
+                            {% for error in form.role.errors %}{{ error }}{% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group mb-3">
+                    {{ form.message.label(class="form-label") }}
+                    {{ form.message(class="form-control", rows="3") }}
+                    <div class="form-text">Optional personal message to include with the invitation</div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i data-feather="send" width="20" height="20" class="me-2"></i>
+                        Send Invitation
+                    </button>
+                    <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if pending_invitations %}
+    <div class="pending-invitations">
+        <h4><i data-feather="clock" width="20" height="20" class="me-2"></i>Pending Invitations</h4>
+        {% for invitation in pending_invitations %}
+        <div class="invitation-item">
+            <div>
+                <strong>{{ invitation.email }}</strong>
+                <div class="text-muted small">
+                    Role: {{ invitation.role.title() }} • 
+                    Sent: {{ invitation.created_at.strftime('%Y-%m-%d %H:%M') }} •
+                    Expires: {{ invitation.expires_at.strftime('%Y-%m-%d %H:%M') }}
+                </div>
+            </div>
+            <div>
+                <button type="button" class="btn btn-sm btn-outline-primary me-2" onclick="resendInvitation('{{ invitation.id }}')">
+                    <i data-feather="refresh-cw" width="16" height="16"></i>
+                    Resend
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="cancelInvitation('{{ invitation.id }}')">
+                    <i data-feather="x" width="16" height="16"></i>
+                    Cancel
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function selectRole(role) {
+    // Clear all selections
+    document.querySelectorAll('.role-option').forEach(option => {
+        option.classList.remove('selected');
+    });
+    
+    // Clear all radio buttons
+    document.querySelectorAll('input[name="role"]').forEach(radio => {
+        radio.checked = false;
+    });
+    
+    // Select the clicked option
+    const selectedOption = document.querySelector(`#role_${role}`).closest('.role-option');
+    selectedOption.classList.add('selected');
+    document.querySelector(`#role_${role}`).checked = true;
+}
+
+function resendInvitation(invitationId) {
+    if (confirm('Resend invitation email?')) {
+        fetch(`/auth/invitations/${invitationId}/resend`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrf_token]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Invitation resent successfully');
+            } else {
+                alert('Failed to resend invitation: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Error resending invitation');
+        });
+    }
+}
+
+function cancelInvitation(invitationId) {
+    if (confirm('Cancel this invitation? This cannot be undone.')) {
+        fetch(`/auth/invitations/${invitationId}/cancel`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrf_token]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Failed to cancel invitation: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Error canceling invitation');
+        });
+    }
+}
+
+// Initialize default role selection
+document.addEventListener('DOMContentLoaded', function() {
+    // Select viewer role by default
+    selectRole('viewer');
+});
+</script>
+{% endblock %}

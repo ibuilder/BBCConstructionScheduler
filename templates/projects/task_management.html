@@ -1,0 +1,1012 @@
+{% extends "base.html" %}
+
+{% block title %}Task Management - {{ project.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.task-management-container {
+    margin: 1rem 0;
+}
+
+.task-header {
+    background: var(--bs-light);
+    padding: 1.5rem;
+    border-radius: 0.75rem;
+    margin-bottom: 2rem;
+    border: 1px solid var(--bs-border-color);
+}
+
+.task-filters {
+    background: white;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--bs-border-color);
+}
+
+.task-grid {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.task-list {
+    background: white;
+    border-radius: 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    overflow: hidden;
+}
+
+.task-sidebar {
+    background: white;
+    border-radius: 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    padding: 1.5rem;
+    height: fit-content;
+}
+
+.task-item {
+    border-bottom: 1px solid var(--bs-border-color);
+    padding: 1rem 1.5rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.task-item:hover {
+    background: var(--bs-light);
+}
+
+.task-item.selected {
+    background: var(--bs-primary-bg-subtle);
+    border-left: 4px solid var(--bs-primary);
+}
+
+.task-item:last-child {
+    border-bottom: none;
+}
+
+.task-status-badge {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    font-weight: 500;
+}
+
+.status-not-started {
+    background: var(--bs-secondary);
+    color: white;
+}
+
+.status-in-progress {
+    background: var(--bs-primary);
+    color: white;
+}
+
+.status-completed {
+    background: var(--bs-success);
+    color: white;
+}
+
+.status-on-hold {
+    background: var(--bs-warning);
+    color: var(--bs-dark);
+}
+
+.priority-badge {
+    font-size: 0.75rem;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    font-weight: 500;
+}
+
+.priority-low {
+    background: var(--bs-info-bg-subtle);
+    color: var(--bs-info-text-emphasis);
+    border: 1px solid var(--bs-info-border-subtle);
+}
+
+.priority-medium {
+    background: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis);
+    border: 1px solid var(--bs-warning-border-subtle);
+}
+
+.priority-high {
+    background: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger-text-emphasis);
+    border: 1px solid var(--bs-danger-border-subtle);
+}
+
+.priority-critical {
+    background: var(--bs-danger);
+    color: white;
+}
+
+.progress-bar-custom {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--bs-light);
+    overflow: hidden;
+    margin: 0.5rem 0;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--bs-success);
+    transition: width 0.3s ease;
+}
+
+.dependency-item {
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
+    background: var(--bs-light);
+    border-radius: 0.375rem;
+    border: 1px solid var(--bs-border-color);
+}
+
+.constraint-item {
+    padding: 0.75rem;
+    margin-bottom: 0.75rem;
+    background: var(--bs-warning-bg-subtle);
+    border-radius: 0.375rem;
+    border: 1px solid var(--bs-warning-border-subtle);
+}
+
+.task-form-modal .modal-dialog {
+    max-width: 800px;
+}
+
+.form-section {
+    margin-bottom: 2rem;
+}
+
+.section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: var(--bs-primary);
+    border-bottom: 1px solid var(--bs-border-color);
+    padding-bottom: 0.5rem;
+}
+
+.bulk-actions {
+    background: var(--bs-info-bg-subtle);
+    border: 1px solid var(--bs-info-border-subtle);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    display: none;
+}
+
+.bulk-actions.active {
+    display: block;
+}
+
+.quick-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.stat-card {
+    background: white;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--bs-border-color);
+    text-align: center;
+}
+
+.stat-number {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--bs-primary);
+}
+
+.gantt-preview {
+    background: var(--bs-light);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-top: 1rem;
+    min-height: 200px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="task-management-container">
+    <!-- Task Header -->
+    <div class="task-header">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <h2><i data-feather="check-square" width="24" height="24" class="me-2"></i>Task Management</h2>
+                <p class="text-muted mb-0">{{ project.name }} - Manage project tasks and dependencies</p>
+            </div>
+            <div>
+                <button type="button" class="btn btn-primary me-2" onclick="showTaskForm()">
+                    <i data-feather="plus" width="16" height="16" class="me-1"></i>
+                    Add Task
+                </button>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                        <i data-feather="more-horizontal" width="16" height="16"></i>
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#" onclick="showBulkActions()">
+                            <i data-feather="layers" width="16" height="16" class="me-2"></i>Bulk Actions
+                        </a></li>
+                        <li><a class="dropdown-item" href="#" onclick="exportTasks()">
+                            <i data-feather="download" width="16" height="16" class="me-2"></i>Export Tasks
+                        </a></li>
+                        <li><a class="dropdown-item" href="#" onclick="importTasks()">
+                            <i data-feather="upload" width="16" height="16" class="me-2"></i>Import Tasks
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{{ url_for('projects.detail', id=project.id) }}">
+                            <i data-feather="arrow-left" width="16" height="16" class="me-2"></i>Back to Project
+                        </a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="quick-stats mt-3">
+            <div class="stat-card">
+                <div class="stat-number">{{ total_tasks }}</div>
+                <div class="text-muted small">Total Tasks</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ completed_tasks }}</div>
+                <div class="text-muted small">Completed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ in_progress_tasks }}</div>
+                <div class="text-muted small">In Progress</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ overdue_tasks }}</div>
+                <div class="text-muted small">Overdue</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ progress|round(1) }}%</div>
+                <div class="text-muted small">Progress</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Filters -->
+    <div class="task-filters">
+        <div class="row align-items-center">
+            <div class="col-md-3">
+                <label class="form-label small">Filter by Status</label>
+                <select class="form-select form-select-sm" id="statusFilter">
+                    <option value="">All Statuses</option>
+                    <option value="not_started">Not Started</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="completed">Completed</option>
+                    <option value="on_hold">On Hold</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Filter by Priority</label>
+                <select class="form-select form-select-sm" id="priorityFilter">
+                    <option value="">All Priorities</option>
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="critical">Critical</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Filter by Phase</label>
+                <select class="form-select form-select-sm" id="phaseFilter">
+                    <option value="">All Phases</option>
+                    {% for phase in phases %}
+                    <option value="{{ phase.id }}">{{ phase.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Search Tasks</label>
+                <input type="text" class="form-control form-control-sm" id="taskSearch" placeholder="Search by name...">
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Actions (Hidden by default) -->
+    <div class="bulk-actions" id="bulkActions">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <strong><span id="selectedCount">0</span> tasks selected</strong>
+            </div>
+            <div>
+                <button type="button" class="btn btn-sm btn-outline-primary me-2" onclick="bulkUpdateStatus()">
+                    <i data-feather="edit" width="14" height="14" class="me-1"></i>Update Status
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-warning me-2" onclick="bulkUpdatePriority()">
+                    <i data-feather="flag" width="14" height="14" class="me-1"></i>Update Priority
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="bulkDeleteTasks()">
+                    <i data-feather="trash-2" width="14" height="14" class="me-1"></i>Delete
+                </button>
+                <button type="button" class="btn btn-sm btn-secondary ms-2" onclick="hideBulkActions()">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Grid -->
+    <div class="task-grid">
+        <!-- Task List -->
+        <div class="task-list">
+            <div class="p-3 border-bottom">
+                <h5 class="mb-0">Project Tasks</h5>
+            </div>
+            <div id="taskListContainer">
+                {% for task in tasks %}
+                <div class="task-item" data-task-id="{{ task.id }}" onclick="selectTask({{ task.id }})">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center mb-2">
+                                <input type="checkbox" class="form-check-input me-2 task-checkbox" 
+                                       data-task-id="{{ task.id }}" onclick="event.stopPropagation(); updateBulkSelection()">
+                                <h6 class="mb-0">{{ task.name }}</h6>
+                                <span class="priority-badge priority-{{ task.priority }} ms-2">{{ task.priority.title() }}</span>
+                            </div>
+                            <p class="text-muted small mb-2">{{ task.description or 'No description' }}</p>
+                            
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div class="small text-muted">
+                                    <i data-feather="calendar" width="14" height="14" class="me-1"></i>
+                                    {{ task.start_date.strftime('%m/%d') }} - {{ task.end_date.strftime('%m/%d') }}
+                                    {% if task.phase %}
+                                    <span class="mx-2">•</span>
+                                    <i data-feather="layers" width="14" height="14" class="me-1"></i>
+                                    {{ task.phase.name }}
+                                    {% endif %}
+                                </div>
+                                <span class="task-status-badge status-{{ task.status.replace('_', '-') }}">
+                                    {{ task.status.replace('_', ' ').title() }}
+                                </span>
+                            </div>
+                            
+                            <div class="progress-bar-custom">
+                                <div class="progress-fill" style="width: {{ task.progress }}%"></div>
+                            </div>
+                            <div class="small text-muted">{{ task.progress }}% complete</div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Task Sidebar -->
+        <div class="task-sidebar">
+            <div id="taskDetails">
+                <div class="text-center text-muted py-4">
+                    <i data-feather="info" width="48" height="48" class="mb-3"></i>
+                    <p>Select a task to view details</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gantt Chart Preview -->
+    <div class="card">
+        <div class="card-header">
+            <h6><i data-feather="bar-chart-2" width="16" height="16" class="me-2"></i>Timeline Overview</h6>
+        </div>
+        <div class="card-body">
+            <div class="gantt-preview" id="ganttPreview">
+                <canvas id="taskGanttCanvas" width="800" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Task Form Modal -->
+<div class="modal fade task-form-modal" id="taskFormModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i data-feather="plus-square" width="20" height="20" class="me-2"></i>
+                    <span id="modalTitle">Add New Task</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="taskForm" method="POST">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="task_id" id="taskId">
+                    
+                    <!-- Basic Information -->
+                    <div class="form-section">
+                        <div class="section-title">Basic Information</div>
+                        
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="mb-3">
+                                    <label class="form-label">Task Name</label>
+                                    <input type="text" class="form-control" name="name" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Task Code</label>
+                                    <input type="text" class="form-control" name="task_code">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="3"></textarea>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Phase</label>
+                                    <select class="form-select" name="phase_id">
+                                        <option value="">No Phase</option>
+                                        {% for phase in phases %}
+                                        <option value="{{ phase.id }}">{{ phase.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Assigned To</label>
+                                    <select class="form-select" name="assigned_to_id">
+                                        <option value="">Unassigned</option>
+                                        {% for user in team_members %}
+                                        <option value="{{ user.id }}">{{ user.full_name or user.username }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Schedule & Status -->
+                    <div class="form-section">
+                        <div class="section-title">Schedule & Status</div>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Start Date</label>
+                                    <input type="date" class="form-control" name="start_date" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">End Date</label>
+                                    <input type="date" class="form-control" name="end_date" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Duration (days)</label>
+                                    <input type="number" class="form-control" name="duration" min="1" required>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Status</label>
+                                    <select class="form-select" name="status">
+                                        <option value="not_started">Not Started</option>
+                                        <option value="in_progress">In Progress</option>
+                                        <option value="completed">Completed</option>
+                                        <option value="on_hold">On Hold</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Priority</label>
+                                    <select class="form-select" name="priority">
+                                        <option value="low">Low</option>
+                                        <option value="medium" selected>Medium</option>
+                                        <option value="high">High</option>
+                                        <option value="critical">Critical</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Progress (%)</label>
+                                    <input type="number" class="form-control" name="progress" min="0" max="100" value="0">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Cost Information -->
+                    <div class="form-section">
+                        <div class="section-title">Cost Information</div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Budgeted Cost</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" class="form-control" name="budgeted_cost" step="0.01" min="0" value="0">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Actual Cost</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" class="form-control" name="actual_cost" step="0.01" min="0" value="0">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Linear Scheduling -->
+                    <div class="form-section">
+                        <div class="section-title">Linear Scheduling</div>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Start Location</label>
+                                    <input type="number" class="form-control" name="start_location" step="0.1" value="0">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">End Location</label>
+                                    <input type="number" class="form-control" name="end_location" step="0.1" value="0">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Production Rate</label>
+                                    <input type="number" class="form-control" name="production_rate" step="0.01" value="1">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Pull Planning -->
+                    <div class="form-section">
+                        <div class="section-title">Pull Planning</div>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="can_do" checked>
+                                    <label class="form-check-label">Can Do</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="will_do">
+                                    <label class="form-check-label">Will Do</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="did_do">
+                                    <label class="form-check-label">Did Do</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-3">
+                            <label class="form-label">Constraints</label>
+                            <textarea class="form-control" name="constraints" rows="2" placeholder="List any constraints or dependencies..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i data-feather="save" width="16" height="16" class="me-1"></i>
+                        Save Task
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedTaskId = null;
+let bulkActionsVisible = false;
+
+// Initialize task management
+document.addEventListener('DOMContentLoaded', function() {
+    setupFilters();
+    setupTaskForm();
+    renderGanttPreview();
+    
+    // Auto-calculate duration when dates change
+    setupDateCalculation();
+});
+
+function setupFilters() {
+    const statusFilter = document.getElementById('statusFilter');
+    const priorityFilter = document.getElementById('priorityFilter');
+    const phaseFilter = document.getElementById('phaseFilter');
+    const searchFilter = document.getElementById('taskSearch');
+    
+    [statusFilter, priorityFilter, phaseFilter, searchFilter].forEach(filter => {
+        filter.addEventListener('change', filterTasks);
+        filter.addEventListener('input', filterTasks);
+    });
+}
+
+function filterTasks() {
+    const statusFilter = document.getElementById('statusFilter').value;
+    const priorityFilter = document.getElementById('priorityFilter').value;
+    const phaseFilter = document.getElementById('phaseFilter').value;
+    const searchTerm = document.getElementById('taskSearch').value.toLowerCase();
+    
+    const taskItems = document.querySelectorAll('.task-item');
+    
+    taskItems.forEach(item => {
+        const taskStatus = item.querySelector('.task-status-badge').textContent.toLowerCase().replace(/\s+/g, '_');
+        const taskPriority = item.querySelector('.priority-badge').textContent.toLowerCase();
+        const taskName = item.querySelector('h6').textContent.toLowerCase();
+        const phaseElement = item.querySelector('[data-feather="layers"]');
+        const taskPhase = phaseElement ? phaseElement.nextSibling.textContent.trim() : '';
+        
+        const statusMatch = !statusFilter || taskStatus.includes(statusFilter);
+        const priorityMatch = !priorityFilter || taskPriority.includes(priorityFilter);
+        const phaseMatch = !phaseFilter || taskPhase.includes(phaseFilter);
+        const searchMatch = !searchTerm || taskName.includes(searchTerm);
+        
+        if (statusMatch && priorityMatch && phaseMatch && searchMatch) {
+            item.style.display = 'block';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+}
+
+function selectTask(taskId) {
+    // Remove previous selection
+    document.querySelectorAll('.task-item').forEach(item => {
+        item.classList.remove('selected');
+    });
+    
+    // Select current task
+    const taskItem = document.querySelector(`[data-task-id="${taskId}"]`);
+    taskItem.classList.add('selected');
+    selectedTaskId = taskId;
+    
+    // Load task details
+    loadTaskDetails(taskId);
+}
+
+function loadTaskDetails(taskId) {
+    fetch(`/api/tasks/${taskId}/details`)
+        .then(response => response.json())
+        .then(task => {
+            const detailsContainer = document.getElementById('taskDetails');
+            
+            detailsContainer.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6>${task.name}</h6>
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-outline-primary" onclick="editTask(${task.id})">
+                            <i data-feather="edit" width="14" height="14"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" onclick="deleteTask(${task.id})">
+                            <i data-feather="trash-2" width="14" height="14"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="small text-muted">Status</label>
+                    <div>
+                        <span class="task-status-badge status-${task.status.replace('_', '-')}">
+                            ${task.status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="small text-muted">Priority</label>
+                    <div>
+                        <span class="priority-badge priority-${task.priority}">
+                            ${task.priority.replace(/\b\w/g, l => l.toUpperCase())}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="small text-muted">Progress</label>
+                    <div class="progress-bar-custom">
+                        <div class="progress-fill" style="width: ${task.progress}%"></div>
+                    </div>
+                    <div class="small text-muted mt-1">${task.progress}% complete</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="small text-muted">Schedule</label>
+                    <div class="small">
+                        <i data-feather="calendar" width="14" height="14" class="me-1"></i>
+                        ${task.start_date} - ${task.end_date}
+                    </div>
+                    <div class="small text-muted">Duration: ${task.duration} days</div>
+                </div>
+                
+                ${task.description ? `
+                <div class="mb-3">
+                    <label class="small text-muted">Description</label>
+                    <div class="small">${task.description}</div>
+                </div>
+                ` : ''}
+                
+                <div class="mb-3">
+                    <label class="small text-muted">Cost</label>
+                    <div class="small">Budget: $${task.budgeted_cost}</div>
+                    <div class="small">Actual: $${task.actual_cost}</div>
+                </div>
+                
+                ${task.constraints ? `
+                <div class="mb-3">
+                    <label class="small text-muted">Constraints</label>
+                    <div class="constraint-item">
+                        <small>${task.constraints}</small>
+                    </div>
+                </div>
+                ` : ''}
+                
+                <div class="mb-3">
+                    <label class="small text-muted">Pull Planning</label>
+                    <div class="d-flex gap-2">
+                        <span class="badge ${task.can_do ? 'bg-success' : 'bg-secondary'}">Can Do</span>
+                        <span class="badge ${task.will_do ? 'bg-warning' : 'bg-secondary'}">Will Do</span>
+                        <span class="badge ${task.did_do ? 'bg-primary' : 'bg-secondary'}">Did Do</span>
+                    </div>
+                </div>
+            `;
+            
+            // Re-render feather icons
+            feather.replace();
+        })
+        .catch(error => {
+            console.error('Error loading task details:', error);
+        });
+}
+
+function showTaskForm(taskId = null) {
+    const modal = new bootstrap.Modal(document.getElementById('taskFormModal'));
+    const form = document.getElementById('taskForm');
+    const modalTitle = document.getElementById('modalTitle');
+    
+    // Reset form
+    form.reset();
+    
+    if (taskId) {
+        modalTitle.textContent = 'Edit Task';
+        document.getElementById('taskId').value = taskId;
+        // Load task data into form
+        loadTaskForEdit(taskId);
+    } else {
+        modalTitle.textContent = 'Add New Task';
+        document.getElementById('taskId').value = '';
+    }
+    
+    modal.show();
+}
+
+function setupTaskForm() {
+    const form = document.getElementById('taskForm');
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(form);
+        const taskId = formData.get('task_id');
+        const url = taskId ? `/api/tasks/${taskId}/update` : '/api/tasks/create';
+        const method = taskId ? 'PUT' : 'POST';
+        
+        fetch(url, {
+            method: method,
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload(); // Refresh page to show changes
+            } else {
+                alert('Error saving task: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Error saving task: ' + error.message);
+        });
+    });
+}
+
+function setupDateCalculation() {
+    const startDateInput = document.querySelector('[name="start_date"]');
+    const endDateInput = document.querySelector('[name="end_date"]');
+    const durationInput = document.querySelector('[name="duration"]');
+    
+    function calculateDuration() {
+        const startDate = new Date(startDateInput.value);
+        const endDate = new Date(endDateInput.value);
+        
+        if (startDate && endDate && endDate > startDate) {
+            const timeDiff = endDate.getTime() - startDate.getTime();
+            const dayDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+            durationInput.value = dayDiff;
+        }
+    }
+    
+    function calculateEndDate() {
+        const startDate = new Date(startDateInput.value);
+        const duration = parseInt(durationInput.value);
+        
+        if (startDate && duration) {
+            const endDate = new Date(startDate);
+            endDate.setDate(endDate.getDate() + duration);
+            endDateInput.value = endDate.toISOString().split('T')[0];
+        }
+    }
+    
+    startDateInput.addEventListener('change', calculateDuration);
+    endDateInput.addEventListener('change', calculateDuration);
+    durationInput.addEventListener('change', calculateEndDate);
+}
+
+function showBulkActions() {
+    bulkActionsVisible = true;
+    document.getElementById('bulkActions').classList.add('active');
+    
+    // Show checkboxes
+    document.querySelectorAll('.task-checkbox').forEach(checkbox => {
+        checkbox.style.display = 'block';
+    });
+}
+
+function hideBulkActions() {
+    bulkActionsVisible = false;
+    document.getElementById('bulkActions').classList.remove('active');
+    
+    // Hide checkboxes and uncheck all
+    document.querySelectorAll('.task-checkbox').forEach(checkbox => {
+        checkbox.style.display = 'none';
+        checkbox.checked = false;
+    });
+    
+    updateBulkSelection();
+}
+
+function updateBulkSelection() {
+    const checkedBoxes = document.querySelectorAll('.task-checkbox:checked');
+    document.getElementById('selectedCount').textContent = checkedBoxes.length;
+}
+
+function renderGanttPreview() {
+    // Simple gantt chart preview
+    const canvas = document.getElementById('taskGanttCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // This would be a simplified version - full implementation would be more complex
+    ctx.fillStyle = '#e9ecef';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    ctx.fillStyle = '#0d6efd';
+    ctx.font = '12px Arial';
+    ctx.fillText('Gantt Chart Preview - Click tasks to see timeline details', 20, 30);
+    
+    // Draw sample timeline bars
+    const barHeight = 20;
+    const barSpacing = 25;
+    let yPos = 50;
+    
+    ['Site Preparation', 'Foundation', 'Structural', 'MEP'].forEach((phase, index) => {
+        ctx.fillStyle = `hsl(${index * 60}, 70%, 60%)`;
+        ctx.fillRect(50 + index * 100, yPos, 80, barHeight);
+        
+        ctx.fillStyle = '#333';
+        ctx.fillText(phase, 10, yPos + 15);
+        
+        yPos += barSpacing;
+    });
+}
+
+function editTask(taskId) {
+    showTaskForm(taskId);
+}
+
+function deleteTask(taskId) {
+    if (confirm('Are you sure you want to delete this task?')) {
+        fetch(`/api/tasks/${taskId}/delete`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrf_token]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error deleting task: ' + data.error);
+            }
+        });
+    }
+}
+
+function exportTasks() {
+    window.location.href = `/projects/{{ project.id }}/tasks/export`;
+}
+
+function importTasks() {
+    // This would open a file upload dialog
+    alert('Task import functionality would be implemented here');
+}
+
+function bulkUpdateStatus() {
+    const selectedTasks = Array.from(document.querySelectorAll('.task-checkbox:checked'))
+                               .map(cb => cb.dataset.taskId);
+    
+    if (selectedTasks.length === 0) {
+        alert('Please select tasks to update');
+        return;
+    }
+    
+    const newStatus = prompt('Enter new status (not_started, in_progress, completed, on_hold):');
+    if (newStatus) {
+        // Implementation would go here
+        alert(`Would update ${selectedTasks.length} tasks to status: ${newStatus}`);
+    }
+}
+
+function bulkUpdatePriority() {
+    const selectedTasks = Array.from(document.querySelectorAll('.task-checkbox:checked'))
+                               .map(cb => cb.dataset.taskId);
+    
+    if (selectedTasks.length === 0) {
+        alert('Please select tasks to update');
+        return;
+    }
+    
+    const newPriority = prompt('Enter new priority (low, medium, high, critical):');
+    if (newPriority) {
+        // Implementation would go here
+        alert(`Would update ${selectedTasks.length} tasks to priority: ${newPriority}`);
+    }
+}
+
+function bulkDeleteTasks() {
+    const selectedTasks = Array.from(document.querySelectorAll('.task-checkbox:checked'))
+                               .map(cb => cb.dataset.taskId);
+    
+    if (selectedTasks.length === 0) {
+        alert('Please select tasks to delete');
+        return;
+    }
+    
+    if (confirm(`Are you sure you want to delete ${selectedTasks.length} tasks?`)) {
+        // Implementation would go here
+        alert(`Would delete ${selectedTasks.length} tasks`);
+    }
+}
+</script>
+{% endblock %}

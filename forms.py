@@ -120,3 +120,50 @@ class TaskDependencyForm(FlaskForm):
         ('SF', 'Start to Finish')
     ], default='FS')
     lag = IntegerField('Lag (days)', validators=[Optional()], default=0)
+
+class RegistrationForm(FlaskForm):
+    first_name = StringField('First Name', validators=[DataRequired(), Length(max=50)])
+    last_name = StringField('Last Name', validators=[DataRequired(), Length(max=50)])
+    username = StringField('Username', validators=[DataRequired(), Length(min=3, max=80)])
+    email = StringField('Email', validators=[DataRequired(), Email()])
+    password = PasswordField('Password', validators=[
+        DataRequired(),
+        Length(min=8, message='Password must be at least 8 characters long')
+    ])
+    confirm_password = PasswordField('Confirm Password', validators=[
+        DataRequired(),
+        Length(min=8)
+    ])
+    company_name = StringField('Company Name', validators=[Length(max=200)])
+    company_code = StringField('Company Code', validators=[Length(min=2, max=10)])
+    terms_accepted = BooleanField('I agree to the Terms of Service', validators=[DataRequired()])
+
+class UserInvitationForm(FlaskForm):
+    email = StringField('Email Address', validators=[DataRequired(), Email()])
+    role = SelectField('Role', choices=[
+        ('admin', 'Administrator'),
+        ('manager', 'Project Manager'),
+        ('scheduler', 'Scheduler'),
+        ('viewer', 'Viewer')
+    ], validators=[DataRequired()])
+    message = TextAreaField('Personal Message')
+
+class CompanyRegistrationForm(FlaskForm):
+    company_name = StringField('Company Name', validators=[DataRequired(), Length(max=200)])
+    company_code = StringField('Company Code', validators=[DataRequired(), Length(min=2, max=10)])
+    address = TextAreaField('Company Address')
+    phone = StringField('Phone Number', validators=[Length(max=20)])
+    company_email = StringField('Company Email', validators=[Email()])
+    admin_first_name = StringField('Admin First Name', validators=[DataRequired(), Length(max=50)])
+    admin_last_name = StringField('Admin Last Name', validators=[DataRequired(), Length(max=50)])
+    admin_username = StringField('Admin Username', validators=[DataRequired(), Length(min=3, max=80)])
+    admin_email = StringField('Admin Email', validators=[DataRequired(), Email()])
+    admin_password = PasswordField('Admin Password', validators=[
+        DataRequired(),
+        Length(min=8, message='Password must be at least 8 characters long')
+    ])
+    admin_confirm_password = PasswordField('Confirm Admin Password', validators=[
+        DataRequired(),
+        Length(min=8)
+    ])
+    terms_accepted = BooleanField('I agree to the Terms of Service', validators=[DataRequired()])

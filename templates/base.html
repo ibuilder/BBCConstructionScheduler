@@ -2,7 +2,10 @@
 <html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>{% block title %}Construction Scheduler{% endblock %}</title>
     
     <!-- Bootstrap CSS -->
@@ -18,6 +21,84 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
     
     {% block extra_head %}{% endblock %}
+    
+    <!-- Mobile-specific styles -->
+    <style>
+    @media (max-width: 768px) {
+        .container {
+            padding-left: 0.75rem;
+            padding-right: 0.75rem;
+        }
+        
+        .navbar-brand {
+            font-size: 1rem;
+        }
+        
+        .card {
+            border-radius: 0.75rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .btn {
+            min-height: 44px;
+            padding: 0.75rem 1rem;
+        }
+        
+        .form-control, .form-select {
+            min-height: 44px;
+            font-size: 16px; /* Prevent zoom on iOS */
+        }
+        
+        .table-responsive {
+            font-size: 0.875rem;
+        }
+        
+        .modal-dialog {
+            margin: 0.5rem;
+        }
+        
+        .modal-body {
+            padding: 1rem;
+        }
+        
+        /* Hide some columns on mobile */
+        .d-none-mobile {
+            display: none;
+        }
+        
+        /* Stack items vertically on mobile */
+        .mobile-stack {
+            flex-direction: column;
+        }
+        
+        .mobile-stack > * {
+            width: 100%;
+            margin-bottom: 0.5rem;
+        }
+        
+        /* Larger touch targets */
+        .dropdown-item {
+            padding: 0.75rem 1rem;
+        }
+        
+        /* Sticky mobile elements */
+        .mobile-sticky {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bs-body-bg);
+            border-bottom: 1px solid var(--bs-border-color);
+        }
+    }
+    
+    /* Prevent zoom on input focus for iOS */
+    @media screen and (-webkit-min-device-pixel-ratio: 0) {
+        input[type="text"], input[type="email"], input[type="password"], 
+        input[type="number"], input[type="date"], textarea, select {
+            font-size: 16px;
+        }
+    }
+    </style>
 </head>
 <body>
     <!-- Navigation -->
@@ -65,6 +146,9 @@
                             </a></li>
                             <li><a class="dropdown-item" href="{{ url_for('main.admin_connectors') }}">
                                 <i data-feather="link" width="16" height="16" class="me-1"></i> API Connectors
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('auth.invite_user') }}">
+                                <i data-feather="user-plus" width="16" height="16" class="me-1"></i> Invite Users
                             </a></li>
                         </ul>
                     </li>
