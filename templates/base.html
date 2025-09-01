@@ -53,6 +53,22 @@
                             Reports
                         </a>
                     </li>
+                    {% if current_user.role == 'admin' %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i data-feather="shield" width="16" height="16" class="me-1"></i>
+                            Admin
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="adminDropdown">
+                            <li><a class="dropdown-item" href="{{ url_for('main.admin') }}">
+                                <i data-feather="bar-chart-2" width="16" height="16" class="me-1"></i> Dashboard
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.admin_connectors') }}">
+                                <i data-feather="link" width="16" height="16" class="me-1"></i> API Connectors
+                            </a></li>
+                        </ul>
+                    </li>
+                    {% endif %}
                 </ul>
                 
                 <ul class="navbar-nav">

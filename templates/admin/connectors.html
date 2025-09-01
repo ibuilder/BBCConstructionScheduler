@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+
+{% block title %}API Connectors - Construction Scheduler{% endblock %}
+
+{% block extra_css %}
+<style>
+.connector-card {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    background: var(--bs-body-bg);
+}
+
+.connector-status {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.connector-status.connected {
+    background-color: var(--bs-success);
+    color: white;
+}
+
+.connector-status.disconnected {
+    background-color: var(--bs-danger);
+    color: white;
+}
+
+.connector-status.unknown {
+    background-color: var(--bs-warning);
+    color: var(--bs-dark);
+}
+
+.config-form {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.375rem;
+    background-color: var(--bs-light);
+}
+
+.connector-actions {
+    margin-top: 1rem;
+}
+
+.test-result {
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+}
+
+.test-result.success {
+    background-color: var(--bs-success-bg-subtle);
+    color: var(--bs-success-text-emphasis);
+    border: 1px solid var(--bs-success-border-subtle);
+}
+
+.test-result.error {
+    background-color: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger-text-emphasis);
+    border: 1px solid var(--bs-danger-border-subtle);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1><i data-feather="link"></i> API Connectors</h1>
+                <button type="button" class="btn btn-primary" onclick="refreshAllConnectors()">
+                    <i data-feather="refresh-cw"></i> Refresh All
+                </button>
+            </div>
+
+            <!-- Azure AI Connector -->
+            <div class="connector-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h3>Azure AI Services</h3>
+                        <p class="text-muted">Cognitive Services for text analytics and AI insights</p>
+                        <span class="connector-status unknown" id="azure-ai-status">Not Configured</span>
+                    </div>
+                    <div class="connector-actions">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleConfig('azure-ai')">
+                            <i data-feather="settings"></i> Configure
+                        </button>
+                        <button type="button" class="btn btn-outline-success btn-sm" onclick="testConnection('azure_ai')">
+                            <i data-feather="activity"></i> Test
+                        </button>
+                    </div>
+                </div>
+
+                <div class="config-form" id="azure-ai-config" style="display: none;">
+                    <h5>Azure AI Configuration</h5>
+                    <form id="azure-ai-form">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="azure-ai-key" class="form-label">API Key</label>
+                                    <input type="password" class="form-control" id="azure-ai-key" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="azure-ai-endpoint" class="form-label">Endpoint URL</label>
+                                    <input type="url" class="form-control" id="azure-ai-endpoint" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="azure-ai-region" class="form-label">Region</label>
+                                    <select class="form-select" id="azure-ai-region">
+                                        <option value="eastus">East US</option>
+                                        <option value="westus2">West US 2</option>
+                                        <option value="westeurope">West Europe</option>
+                                        <option value="southeastasia">Southeast Asia</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Configuration</button>
+                    </form>
+                    <div id="azure-ai-test-result"></div>
+                </div>
+            </div>
+
+            <!-- Azure Data Lake Connector -->
+            <div class="connector-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h3>Azure Data Lake</h3>
+                        <p class="text-muted">Cloud storage for construction project data and analytics</p>
+                        <span class="connector-status unknown" id="data-lake-status">Not Configured</span>
+                    </div>
+                    <div class="connector-actions">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleConfig('data-lake')">
+                            <i data-feather="settings"></i> Configure
+                        </button>
+                        <button type="button" class="btn btn-outline-success btn-sm" onclick="testConnection('azure_data_lake')">
+                            <i data-feather="activity"></i> Test
+                        </button>
+                    </div>
+                </div>
+
+                <div class="config-form" id="data-lake-config" style="display: none;">
+                    <h5>Azure Data Lake Configuration</h5>
+                    <form id="data-lake-form">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="storage-account" class="form-label">Storage Account Name</label>
+                                    <input type="text" class="form-control" id="storage-account" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="storage-key" class="form-label">Account Key</label>
+                                    <input type="password" class="form-control" id="storage-key" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="container-name" class="form-label">Container Name</label>
+                                    <input type="text" class="form-control" id="container-name" value="construction-data">
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Configuration</button>
+                    </form>
+                    <div id="data-lake-test-result"></div>
+                </div>
+            </div>
+
+            <!-- Microsoft Foundry Connector -->
+            <div class="connector-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h3>Microsoft Foundry</h3>
+                        <p class="text-muted">Data platform for construction industry datasets and analytics</p>
+                        <span class="connector-status unknown" id="foundry-status">Not Configured</span>
+                    </div>
+                    <div class="connector-actions">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleConfig('foundry')">
+                            <i data-feather="settings"></i> Configure
+                        </button>
+                        <button type="button" class="btn btn-outline-success btn-sm" onclick="testConnection('microsoft_foundry')">
+                            <i data-feather="activity"></i> Test
+                        </button>
+                        <button type="button" class="btn btn-outline-info btn-sm" onclick="syncFoundryDatasets()">
+                            <i data-feather="download"></i> Sync Datasets
+                        </button>
+                    </div>
+                </div>
+
+                <div class="config-form" id="foundry-config" style="display: none;">
+                    <h5>Microsoft Foundry Configuration</h5>
+                    <form id="foundry-form">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="foundry-tenant-id" class="form-label">Tenant ID</label>
+                                    <input type="text" class="form-control" id="foundry-tenant-id" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="foundry-client-id" class="form-label">Client ID</label>
+                                    <input type="text" class="form-control" id="foundry-client-id" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="foundry-client-secret" class="form-label">Client Secret</label>
+                                    <input type="password" class="form-control" id="foundry-client-secret" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="foundry-workspace-id" class="form-label">Workspace ID</label>
+                                    <input type="text" class="form-control" id="foundry-workspace-id" required>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Configuration</button>
+                    </form>
+                    <div id="foundry-test-result"></div>
+                </div>
+            </div>
+
+            <!-- Procore Connector -->
+            <div class="connector-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h3>Procore</h3>
+                        <p class="text-muted">Construction management platform for schedule synchronization</p>
+                        <span class="connector-status unknown" id="procore-status">Not Configured</span>
+                    </div>
+                    <div class="connector-actions">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleConfig('procore')">
+                            <i data-feather="settings"></i> Configure
+                        </button>
+                        <button type="button" class="btn btn-outline-success btn-sm" onclick="testConnection('procore')">
+                            <i data-feather="activity"></i> Test
+                        </button>
+                    </div>
+                </div>
+
+                <div class="config-form" id="procore-config" style="display: none;">
+                    <h5>Procore Configuration</h5>
+                    <form id="procore-form">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="procore-client-id" class="form-label">Client ID</label>
+                                    <input type="text" class="form-control" id="procore-client-id" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="procore-client-secret" class="form-label">Client Secret</label>
+                                    <input type="password" class="form-control" id="procore-client-secret" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="procore-access-token" class="form-label">Access Token (Optional)</label>
+                                    <input type="password" class="form-control" id="procore-access-token">
+                                    <div class="form-text">Leave empty to use OAuth flow</div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Configuration</button>
+                    </form>
+                    <div id="procore-test-result"></div>
+                </div>
+            </div>
+
+            <!-- Sync Status Panel -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5><i data-feather="activity"></i> Sync Activity</h5>
+                </div>
+                <div class="card-body">
+                    <div id="sync-activity">
+                        <p class="text-muted">No recent sync activity</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Toggle configuration forms
+function toggleConfig(connectorId) {
+    const configDiv = document.getElementById(connectorId + '-config');
+    configDiv.style.display = configDiv.style.display === 'none' ? 'block' : 'none';
+}
+
+// Test connector connection
+async function testConnection(connectorType) {
+    const resultDiv = document.getElementById(connectorType.replace('_', '-') + '-test-result');
+    resultDiv.innerHTML = '<div class="spinner-border spinner-border-sm" role="status"></div> Testing connection...';
+    
+    try {
+        const response = await fetch(`/api/connectors/test/${connectorType}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                type: connectorType,
+                // Add form data here based on connector type
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.connected) {
+            resultDiv.innerHTML = '<div class="test-result success">✓ Connection successful</div>';
+            updateConnectorStatus(connectorType, 'connected');
+        } else {
+            resultDiv.innerHTML = `<div class="test-result error">✗ Connection failed: ${result.error || 'Unknown error'}</div>`;
+            updateConnectorStatus(connectorType, 'disconnected');
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<div class="test-result error">✗ Test failed: ${error.message}</div>`;
+        updateConnectorStatus(connectorType, 'disconnected');
+    }
+}
+
+// Update connector status indicator
+function updateConnectorStatus(connectorType, status) {
+    const statusElement = document.getElementById(connectorType.replace('_', '-') + '-status');
+    statusElement.className = `connector-status ${status}`;
+    statusElement.textContent = status === 'connected' ? 'Connected' : 
+                               status === 'disconnected' ? 'Disconnected' : 'Unknown';
+}
+
+// Refresh all connector statuses
+async function refreshAllConnectors() {
+    try {
+        const response = await fetch('/api/connectors/status');
+        const data = await response.json();
+        
+        for (const [connectorName, connectorData] of Object.entries(data.connectors)) {
+            const status = connectorData.connected ? 'connected' : 'disconnected';
+            updateConnectorStatus(connectorName, status);
+        }
+    } catch (error) {
+        console.error('Failed to refresh connector status:', error);
+    }
+}
+
+// Sync Foundry datasets
+async function syncFoundryDatasets() {
+    const activityDiv = document.getElementById('sync-activity');
+    activityDiv.innerHTML = '<div class="spinner-border spinner-border-sm" role="status"></div> Syncing datasets from Microsoft Foundry...';
+    
+    try {
+        const response = await fetch('/api/connectors/foundry/sync', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.datasets_found !== undefined) {
+            activityDiv.innerHTML = `
+                <div class="alert alert-success">
+                    <strong>Sync Complete:</strong> Found ${result.datasets_found} construction datasets
+                    <br><small>Last sync: ${new Date(result.last_sync).toLocaleString()}</small>
+                </div>
+            `;
+        } else {
+            activityDiv.innerHTML = `
+                <div class="alert alert-danger">
+                    <strong>Sync Failed:</strong> ${result.error || 'Unknown error'}
+                </div>
+            `;
+        }
+    } catch (error) {
+        activityDiv.innerHTML = `
+            <div class="alert alert-danger">
+                <strong>Sync Error:</strong> ${error.message}
+            </div>
+        `;
+    }
+}
+
+// Initialize page
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize Feather icons
+    feather.replace();
+    
+    // Load initial connector statuses
+    refreshAllConnectors();
+});
+</script>
+{% endblock %}

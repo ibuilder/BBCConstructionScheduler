@@ -2,7 +2,7 @@
 Main blueprint for dashboard and basic routes.
 """
 
-from flask import Blueprint, render_template, redirect, url_for
+from flask import Blueprint, render_template, redirect, url_for, flash
 from flask_login import login_required, current_user
 from datetime import date
 
@@ -47,3 +47,19 @@ def dashboard():
                          completed_projects=completed_projects,
                          recent_tasks=recent_tasks,
                          overdue_tasks=overdue_tasks)
+
+@main_bp.route('/admin')
+@login_required
+def admin():
+    if current_user.role != 'admin':
+        flash('Admin access required', 'error')
+        return redirect(url_for('main.dashboard'))
+    return render_template('admin/dashboard.html')
+
+@main_bp.route('/admin/connectors')
+@login_required
+def admin_connectors():
+    if current_user.role != 'admin':
+        flash('Admin access required', 'error')
+        return redirect(url_for('main.dashboard'))
+    return render_template('admin/connectors.html')
