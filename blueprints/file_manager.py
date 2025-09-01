@@ -4,14 +4,9 @@ File management blueprint for import/export functionality.
 
 import os
 import tempfile
-from flask import Blueprint, request, redirect, url_for, flash, send_file, jsonify
+from flask import Blueprint, request, redirect, url_for, flash, send_file, jsonify, current_app
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
-
-from app import db
-from models import Project, ScheduleSnapshot
-from file_import_export import import_project_file, export_project_file, FileImportError
-from utils import create_schedule_snapshot
 
 file_manager_bp = Blueprint('file_manager', __name__, url_prefix='/file-manager')
 
@@ -26,6 +21,10 @@ def allowed_file(filename):
 @login_required
 def import_file(project_id):
     """Import project file (MPP or XER)."""
+    from models import Project, ScheduleSnapshot
+    from file_import_export import import_project_file, FileImportError
+    from utils import create_schedule_snapshot
+    
     project = Project.query.filter_by(id=project_id, company_id=current_user.company_id).first_or_404()
     
     if current_user.role not in ['admin', 'manager', 'scheduler']:
@@ -47,6 +46,9 @@ def import_file(project_id):
         return redirect(url_for('projects.detail', id=project_id))
     
     try:
+        # Get database instance
+        db = current_app.extensions['sqlalchemy']
+        
         # Create snapshot before import for rollback capability
         snapshot_data = create_schedule_snapshot(project_id)
         backup_snapshot = ScheduleSnapshot()
@@ -83,6 +85,9 @@ def import_file(project_id):
 @login_required
 def export_file(project_id, format_type):
     """Export project file in specified format."""
+    from models import Project
+    from file_import_export import export_project_file, FileImportError
+    
     project = Project.query.filter_by(id=project_id, company_id=current_user.company_id).first_or_404()
     
     if current_user.role not in ['admin', 'manager', 'scheduler', 'viewer']:
@@ -118,6 +123,8 @@ def export_file(project_id, format_type):
 @login_required
 def rollback_import(project_id, snapshot_id):
     """Rollback to a previous snapshot after failed import."""
+    from models import Project, ScheduleSnapshot
+    
     project = Project.query.filter_by(id=project_id, company_id=current_user.company_id).first_or_404()
     snapshot = ScheduleSnapshot.query.filter_by(id=snapshot_id, project_id=project_id).first_or_404()
     

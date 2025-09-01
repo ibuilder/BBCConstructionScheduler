@@ -2,14 +2,11 @@
 Reports blueprint for comprehensive project analytics and health monitoring.
 """
 
-from flask import Blueprint, render_template, request, jsonify
+from flask import Blueprint, render_template, request, jsonify, current_app
 from flask_login import login_required, current_user
 from sqlalchemy import func, and_, or_
 from datetime import datetime, date, timedelta
 import json
-
-from app import db
-from models import Project, Task, Resource, User, Company, ScheduleSnapshot
 
 reports_bp = Blueprint('reports', __name__, url_prefix='/reports')
 
@@ -17,6 +14,9 @@ reports_bp = Blueprint('reports', __name__, url_prefix='/reports')
 @login_required
 def dashboard():
     """Main reports dashboard with overall health metrics."""
+    # Import models here to avoid circular imports
+    from models import Project, Task, Resource, User, Company, ScheduleSnapshot
+    
     # Get user's company projects
     projects = Project.query.filter_by(company_id=current_user.company_id).all()
     
@@ -71,6 +71,8 @@ def dashboard():
 @login_required
 def project_report(project_id):
     """Detailed report for a specific project."""
+    from models import Project, Task, ScheduleSnapshot
+    
     project = Project.query.filter_by(id=project_id, company_id=current_user.company_id).first_or_404()
     
     # Get project tasks and metrics
@@ -111,6 +113,8 @@ def project_report(project_id):
 @login_required
 def schedule_health():
     """Overall schedule health across all projects."""
+    from models import Project
+    
     projects = Project.query.filter_by(company_id=current_user.company_id).all()
     
     # Calculate health metrics for all projects
@@ -156,6 +160,8 @@ def schedule_health():
 @login_required
 def resource_utilization():
     """Resource utilization analysis across projects."""
+    from models import Project, Resource
+    
     projects = Project.query.filter_by(company_id=current_user.company_id).all()
     
     # Get all resources for the company
@@ -198,6 +204,8 @@ def resource_utilization():
 @login_required
 def api_health_metrics(project_id):
     """API endpoint for real-time health metrics."""
+    from models import Project
+    
     project = Project.query.filter_by(id=project_id, company_id=current_user.company_id).first_or_404()
     
     metrics = calculate_project_health(project)
@@ -228,6 +236,8 @@ def api_alert_summary():
 
 def calculate_project_health(project):
     """Calculate comprehensive health metrics for a project."""
+    from models import Task
+    
     tasks = Task.query.filter_by(project_id=project.id).all()
     
     if not tasks:
@@ -296,6 +306,8 @@ def calculate_project_health(project):
 
 def get_critical_alerts(company_id):
     """Get critical alerts for the company."""
+    from models import Project, Task
+    
     alerts = []
     projects = Project.query.filter_by(company_id=company_id).all()
     
@@ -409,6 +421,8 @@ def calculate_cost_metrics(project, tasks):
 
 def calculate_resource_utilization(company_id):
     """Calculate resource utilization metrics."""
+    from models import Project, Resource
+    
     projects = Project.query.filter_by(company_id=company_id).all()
     
     total_resources = 0

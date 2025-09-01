@@ -13,9 +13,8 @@ import zipfile
 import struct
 import tempfile
 import os
-from flask import flash
-from app import db
-from models import Project, Task, Phase, Resource
+from flask import flash, current_app
+from flask_sqlalchemy import SQLAlchemy
 
 class FileImportError(Exception):
     """Custom exception for file import errors."""
@@ -172,6 +171,11 @@ class MPPImporter:
     def import_to_database(self):
         """Import parsed data to database."""
         try:
+            # Import models here to avoid circular imports
+            from models import Task, Resource
+            
+            db = current_app.extensions['sqlalchemy']
+            
             # Import tasks
             for task_data in self.tasks_data:
                 task = Task()
@@ -317,6 +321,11 @@ class XERImporter:
     def import_to_database(self):
         """Import parsed data to database."""
         try:
+            # Import models here to avoid circular imports
+            from models import Task, Resource
+            
+            db = current_app.extensions['sqlalchemy']
+            
             # Import tasks
             for task_data in self.tasks_data:
                 task = Task()
@@ -356,6 +365,7 @@ class FileExporter:
     """Export project data to various formats."""
     
     def __init__(self, project_id):
+        from models import Project
         self.project_id = project_id
         self.project = Project.query.get(project_id)
         if not self.project:
@@ -364,6 +374,8 @@ class FileExporter:
     def export_to_excel(self, file_path):
         """Export project data to Excel format."""
         try:
+            from models import Task, Resource
+            
             wb = Workbook()
             
             # Tasks sheet
@@ -417,6 +429,8 @@ class FileExporter:
     def export_to_xml(self, file_path):
         """Export project data to XML format (MS Project compatible)."""
         try:
+            from models import Task, Resource
+            
             # Create XML structure
             root = ET.Element("Project")
             
