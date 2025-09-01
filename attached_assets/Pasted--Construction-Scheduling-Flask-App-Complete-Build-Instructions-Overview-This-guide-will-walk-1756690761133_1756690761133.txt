@@ -1,0 +1,1554 @@
+# Construction Scheduling Flask App - Complete Build Instructions
+
+## Overview
+
+This guide will walk you through building a comprehensive construction project scheduling application using Flask and Bootstrap. The application will integrate multiple scheduling methodologies into one master project schedule.
+
+## Features to Implement
+
+- **Pull Planning**: Last Planner System implementation
+- **Gantt Charts**: Visual timeline representation
+- **Linear Scheduling**: Time-location diagrams
+- **Cost Loaded Schedules**: Budget integration with timeline
+- **5D Schedules**: 3D BIM + Time + Cost integration
+- **Master Project Schedule**: Unified dashboard
+
+## Technology Stack
+
+- **Backend**: Flask, SQLAlchemy, Flask-Login, Flask-WTF
+- **Frontend**: Bootstrap 5, Chart.js, FullCalendar.js, Three.js (for 3D)
+- **Database**: PostgreSQL (production) / SQLite (development)
+- **File Handling**: Pandas for data import/export
+- **Authentication**: Flask-Login with role-based access
+
+## Project Structure
+
+```
+construction_scheduler/
+├── app/
+│   ├── __init__.py
+│   ├── models/
+│   │   ├── __init__.py
+│   │   ├── project.py
+│   │   ├── task.py
+│   │   ├── resource.py
+│   │   ├── cost.py
+│   │   └── user.py
+│   ├── routes/
+│   │   ├── __init__.py
+│   │   ├── auth.py
+│   │   ├── dashboard.py
+│   │   ├── projects.py
+│   │   ├── gantt.py
+│   │   ├── linear.py
+│   │   ├── pull_planning.py
+│   │   └── api.py
+│   ├── templates/
+│   │   ├── base.html
+│   │   ├── dashboard.html
+│   │   ├── gantt.html
+│   │   ├── linear_schedule.html
+│   │   ├── pull_planning.html
+│   │   └── cost_schedule.html
+│   ├── static/
+│   │   ├── css/
+│   │   ├── js/
+│   │   └── uploads/
+│   ├── forms/
+│   │   ├── __init__.py
+│   │   ├── project_forms.py
+│   │   └── task_forms.py
+│   └── utils/
+│       ├── __init__.py
+│       ├── schedulers.py
+│       └── calculations.py
+├── migrations/
+├── tests/
+├── requirements.txt
+├── config.py
+└── run.py
+```
+
+## Step 1: Environment Setup
+
+### Virtual Environment
+
+```bash
+python -m venv construction_scheduler
+source construction_scheduler/bin/activate  # On Windows: construction_scheduler\Scripts\activate
+pip install --upgrade pip
+```
+
+### Requirements (requirements.txt)
+
+```txt
+Flask==2.3.3
+Flask-SQLAlchemy==3.0.5
+Flask-Login==0.6.3
+Flask-WTF==1.1.1
+Flask-Migrate==4.0.5
+WTForms==3.0.1
+psycopg2-binary==2.9.7
+pandas==2.1.1
+numpy==1.24.3
+plotly==5.16.1
+python-dateutil==2.8.2
+Werkzeug==2.3.7
+email-validator==2.0.0
+python-dotenv==1.0.0
+```
+
+### Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+## Step 2: Configuration (config.py)
+
+```python
+import os
+from datetime import timedelta
+
+class Config:
+    SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-secret-key-change-in-production'
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///construction_schedule.db'
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    UPLOAD_FOLDER = 'app/static/uploads'
+    MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB max file size
+    PERMANENT_SESSION_LIFETIME = timedelta(hours=8)
+
+class DevelopmentConfig(Config):
+    DEBUG = True
+
+class ProductionConfig(Config):
+    DEBUG = False
+
+config = {
+    'development': DevelopmentConfig,
+    'production': ProductionConfig,
+    'default': DevelopmentConfig
+}
+```
+
+## Step 3: Database Models
+
+### app/models/user.py
+
+```python
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import UserMixin
+from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import datetime
+
+db = SQLAlchemy()
+
+class User(UserMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    role = db.Column(db.String(50), default='viewer')  # admin, manager, scheduler, viewer
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    projects = db.relationship('Project', backref='owner', lazy=True)
+    
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+    
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
+```
+
+### app/models/project.py
+
+```python
+from datetime import datetime
+from . import db
+
+class Project(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    start_date = db.Column(db.Date, nullable=False)
+    end_date = db.Column(db.Date, nullable=False)
+    budget = db.Column(db.Numeric(12, 2), default=0.00)
+    status = db.Column(db.String(50), default='planning')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    
+    # Relationships
+    phases = db.relationship('Phase', backref='project', lazy=True, cascade='all, delete-orphan')
+    tasks = db.relationship('Task', backref='project', lazy=True, cascade='all, delete-orphan')
+    resources = db.relationship('Resource', backref='project', lazy=True, cascade='all, delete-orphan')
+
+class Phase(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    start_date = db.Column(db.Date, nullable=False)
+    end_date = db.Column(db.Date, nullable=False)
+    project_id = db.Column(db.Integer, db.ForeignKey('project.id'), nullable=False)
+    
+    # Linear scheduling properties
+    start_location = db.Column(db.Float, default=0.0)
+    end_location = db.Column(db.Float, default=0.0)
+    
+    # Relationships
+    tasks = db.relationship('Task', backref='phase', lazy=True)
+```
+
+### app/models/task.py
+
+```python
+from datetime import datetime
+from . import db
+
+class Task(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    start_date = db.Column(db.Date, nullable=False)
+    end_date = db.Column(db.Date, nullable=False)
+    duration = db.Column(db.Integer, nullable=False)  # in days
+    progress = db.Column(db.Float, default=0.0)  # percentage
+    priority = db.Column(db.String(20), default='medium')
+    
+    # Pull planning properties
+    can_do = db.Column(db.Boolean, default=True)
+    will_do = db.Column(db.Boolean, default=True)
+    did_do = db.Column(db.Boolean, default=False)
+    constraints = db.Column(db.Text)  # JSON string of constraints
+    
+    # Linear scheduling properties
+    start_location = db.Column(db.Float, default=0.0)
+    end_location = db.Column(db.Float, default=0.0)
+    production_rate = db.Column(db.Float, default=1.0)  # units per day
+    
+    # Cost properties
+    budgeted_cost = db.Column(db.Numeric(12, 2), default=0.00)
+    actual_cost = db.Column(db.Numeric(12, 2), default=0.00)
+    
+    # Foreign keys
+    project_id = db.Column(db.Integer, db.ForeignKey('project.id'), nullable=False)
+    phase_id = db.Column(db.Integer, db.ForeignKey('phase.id'))
+    predecessor_id = db.Column(db.Integer, db.ForeignKey('task.id'))
+    
+    # Relationships
+    predecessors = db.relationship('TaskDependency', foreign_keys='TaskDependency.successor_id', backref='successor')
+    successors = db.relationship('TaskDependency', foreign_keys='TaskDependency.predecessor_id', backref='predecessor')
+    assignments = db.relationship('ResourceAssignment', backref='task', lazy=True)
+
+class TaskDependency(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    predecessor_id = db.Column(db.Integer, db.ForeignKey('task.id'), nullable=False)
+    successor_id = db.Column(db.Integer, db.ForeignKey('task.id'), nullable=False)
+    dependency_type = db.Column(db.String(20), default='FS')  # FS, SS, FF, SF
+    lag = db.Column(db.Integer, default=0)  # in days
+```
+
+### app/models/resource.py
+
+```python
+from . import db
+
+class Resource(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    type = db.Column(db.String(50), nullable=False)  # labor, equipment, material
+    unit = db.Column(db.String(20))  # hours, days, each, cubic yards, etc.
+    cost_per_unit = db.Column(db.Numeric(8, 2), default=0.00)
+    availability = db.Column(db.Integer, default=1)  # available quantity
+    project_id = db.Column(db.Integer, db.ForeignKey('project.id'), nullable=False)
+    
+    # Relationships
+    assignments = db.relationship('ResourceAssignment', backref='resource', lazy=True)
+
+class ResourceAssignment(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    task_id = db.Column(db.Integer, db.ForeignKey('task.id'), nullable=False)
+    resource_id = db.Column(db.Integer, db.ForeignKey('resource.id'), nullable=False)
+    quantity = db.Column(db.Float, nullable=False)
+    cost = db.Column(db.Numeric(10, 2), default=0.00)
+```
+
+## Step 4: Flask Application Structure
+
+### app/**init**.py
+
+```python
+from flask import Flask
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager
+from flask_migrate import Migrate
+from config import config
+
+db = SQLAlchemy()
+migrate = Migrate()
+login_manager = LoginManager()
+login_manager.login_view = 'auth.login'
+login_manager.login_message = 'Please log in to access this page.'
+
+def create_app(config_name='default'):
+    app = Flask(__name__)
+    app.config.from_object(config[config_name])
+    
+    # Initialize extensions
+    db.init_app(app)
+    migrate.init_app(app, db)
+    login_manager.init_app(app)
+    
+    # Import models
+    from .models.user import User
+    from .models.project import Project, Phase
+    from .models.task import Task, TaskDependency
+    from .models.resource import Resource, ResourceAssignment
+    
+    @login_manager.user_loader
+    def load_user(user_id):
+        return User.query.get(int(user_id))
+    
+    # Register blueprints
+    from .routes.auth import auth_bp
+    from .routes.dashboard import dashboard_bp
+    from .routes.projects import projects_bp
+    from .routes.gantt import gantt_bp
+    from .routes.linear import linear_bp
+    from .routes.pull_planning import pull_planning_bp
+    from .routes.api import api_bp
+    
+    app.register_blueprint(auth_bp, url_prefix='/auth')
+    app.register_blueprint(dashboard_bp, url_prefix='/')
+    app.register_blueprint(projects_bp, url_prefix='/projects')
+    app.register_blueprint(gantt_bp, url_prefix='/gantt')
+    app.register_blueprint(linear_bp, url_prefix='/linear')
+    app.register_blueprint(pull_planning_bp, url_prefix='/pull-planning')
+    app.register_blueprint(api_bp, url_prefix='/api')
+    
+    return app
+```
+
+## Step 5: Authentication Routes
+
+### app/routes/auth.py
+
+```python
+from flask import Blueprint, render_template, request, flash, redirect, url_for
+from flask_login import login_user, logout_user, login_required
+from werkzeug.security import check_password_hash
+from ..models.user import User, db
+
+auth_bp = Blueprint('auth', __name__)
+
+@auth_bp.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        user = User.query.filter_by(username=username).first()
+        
+        if user and user.check_password(password):
+            login_user(user)
+            next_page = request.args.get('next')
+            return redirect(next_page) if next_page else redirect(url_for('dashboard.index'))
+        else:
+            flash('Invalid username or password', 'error')
+    
+    return render_template('auth/login.html')
+
+@auth_bp.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for('auth.login'))
+```
+
+## Step 6: Main Dashboard Route
+
+### app/routes/dashboard.py
+
+```python
+from flask import Blueprint, render_template
+from flask_login import login_required, current_user
+from ..models.project import Project
+from ..models.task import Task
+
+dashboard_bp = Blueprint('dashboard', __name__)
+
+@dashboard_bp.route('/')
+@login_required
+def index():
+    projects = Project.query.filter_by(user_id=current_user.id).all()
+    
+    # Calculate dashboard metrics
+    total_projects = len(projects)
+    active_projects = len([p for p in projects if p.status == 'active'])
+    total_tasks = Task.query.join(Project).filter(Project.user_id == current_user.id).count()
+    completed_tasks = Task.query.join(Project).filter(
+        Project.user_id == current_user.id, 
+        Task.progress == 100
+    ).count()
+    
+    metrics = {
+        'total_projects': total_projects,
+        'active_projects': active_projects,
+        'total_tasks': total_tasks,
+        'completed_tasks': completed_tasks,
+        'completion_rate': (completed_tasks / total_tasks * 100) if total_tasks > 0 else 0
+    }
+    
+    return render_template('dashboard.html', projects=projects, metrics=metrics)
+```
+
+## Step 7: Gantt Chart Implementation
+
+### app/routes/gantt.py
+
+```python
+from flask import Blueprint, render_template, jsonify
+from flask_login import login_required
+from ..models.project import Project
+from ..models.task import Task
+import json
+
+gantt_bp = Blueprint('gantt', __name__)
+
+@gantt_bp.route('/<int:project_id>')
+@login_required
+def gantt_chart(project_id):
+    project = Project.query.get_or_404(project_id)
+    return render_template('gantt.html', project=project)
+
+@gantt_bp.route('/data/<int:project_id>')
+@login_required
+def gantt_data(project_id):
+    project = Project.query.get_or_404(project_id)
+    tasks = Task.query.filter_by(project_id=project_id).all()
+    
+    gantt_data = []
+    for task in tasks:
+        gantt_data.append({
+            'id': task.id,
+            'text': task.name,
+            'start_date': task.start_date.strftime('%Y-%m-%d'),
+            'duration': task.duration,
+            'progress': task.progress / 100,
+            'parent': task.phase_id if task.phase_id else 0,
+            'type': 'task'
+        })
+    
+    return jsonify(gantt_data)
+```
+
+## Step 8: Linear Scheduling Implementation
+
+### app/routes/linear.py
+
+```python
+from flask import Blueprint, render_template, jsonify
+from flask_login import login_required
+from ..models.project import Project
+from ..models.task import Task
+import plotly.graph_objects as go
+import plotly.utils
+
+linear_bp = Blueprint('linear', __name__)
+
+@linear_bp.route('/<int:project_id>')
+@login_required
+def linear_schedule(project_id):
+    project = Project.query.get_or_404(project_id)
+    return render_template('linear_schedule.html', project=project)
+
+@linear_bp.route('/data/<int:project_id>')
+@login_required
+def linear_data(project_id):
+    project = Project.query.get_or_404(project_id)
+    tasks = Task.query.filter_by(project_id=project_id).all()
+    
+    fig = go.Figure()
+    
+    for task in tasks:
+        if task.start_location is not {% endblock %}
+
+## Step 12: Gantt Chart Template
+
+### app/templates/gantt.html
+```html
+{% extends "base.html" %}
+
+{% block title %}Gantt Chart - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">{{ project.name }} - Gantt Chart</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <button class="btn btn-sm btn-outline-secondary" id="add-task-btn">
+            <i class="fas fa-plus"></i> Add Task
+        </button>
+        <button class="btn btn-sm btn-outline-secondary ms-2" id="export-btn">
+            <i class="fas fa-download"></i> Export
+        </button>
+    </div>
+</div>
+
+<div class="gantt-container" id="gantt_here"></div>
+
+<script>
+gantt.config.date_format = "%Y-%m-%d";
+gantt.config.xml_date = "%Y-%m-%d";
+gantt.config.readonly = false;
+
+// Initialize Gantt chart
+gantt.init("gantt_here");
+
+// Load data from API
+fetch('/gantt/data/{{ project.id }}')
+    .then(response => response.json())
+    .then(data => {
+        gantt.parse({data: data});
+    });
+
+// Add task functionality
+document.getElementById('add-task-btn').addEventListener('click', function() {
+    gantt.createTask({
+        text: 'New Task',
+        start_date: new Date(),
+        duration: 3,
+        progress: 0
+    });
+});
+
+// Export functionality
+document.getElementById('export-btn').addEventListener('click', function() {
+    gantt.exportToPNG({
+        name: '{{ project.name }}_gantt.png'
+    });
+});
+</script>
+{% endblock %}
+```
+
+## Step 13: Linear Schedule Template
+
+### app/templates/linear_schedule.html
+
+```html
+{% extends "base.html" %}
+
+{% block title %}Linear Schedule - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">{{ project.name }} - Linear Schedule</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button class="btn btn-sm btn-outline-secondary" id="zoom-in">Zoom In</button>
+            <button class="btn btn-sm btn-outline-secondary" id="zoom-out">Zoom Out</button>
+        </div>
+        <button class="btn btn-sm btn-outline-secondary" id="export-linear">
+            <i class="fas fa-download"></i> Export
+        </button>
+    </div>
+</div>
+
+<div class="linear-chart" id="linear-plot"></div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Production Rates</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Task</th>
+                            <th>Rate (units/day)</th>
+                            <th>Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody id="production-rates">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Buffer Analysis</h5>
+            </div>
+            <div class="card-body">
+                <div id="buffer-analysis">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Load linear schedule data
+fetch('/linear/data/{{ project.id }}')
+    .then(response => response.json())
+    .then(plotData => {
+        Plotly.newPlot('linear-plot', plotData.data, plotData.layout, {
+            responsive: true,
+            displayModeBar: true
+        });
+    });
+
+// Export functionality
+document.getElementById('export-linear').addEventListener('click', function() {
+    Plotly.downloadImage('linear-plot', {
+        format: 'png',
+        filename: '{{ project.name }}_linear_schedule',
+        height: 600,
+        width: 1000
+    });
+});
+</script>
+{% endblock %}
+```
+
+## Step 14: Pull Planning Template
+
+### app/templates/pull_planning.html
+
+```html
+{% extends "base.html" %}
+
+{% block title %}Pull Planning - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">{{ project.name }} - Pull Planning Session</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <button class="btn btn-sm btn-outline-primary" id="save-commitments">
+            <i class="fas fa-save"></i> Save Commitments
+        </button>
+        <button class="btn btn-sm btn-outline-secondary ms-2" id="generate-report">
+            <i class="fas fa-file-alt"></i> Generate Report
+        </button>
+    </div>
+</div>
+
+<!-- Pull Planning Board -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Weekly Commitment Board</h5>
+                <small class="text-muted">Drag tasks between columns to update commitments</small>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <h6 class="text-center bg-light p-2 rounded">Can Do</h6>
+                        <div id="can-do-column" class="sortable-column min-height-400">
+                            {% for task in tasks if task.can_do %}
+                            <div class="task-card" data-task-id="{{ task.id }}">
+                                <div class="card mb-2">
+                                    <div class="card-body p-2">
+                                        <h6 class="card-title">{{ task.name }}</h6>
+                                        <small class="text-muted">{{ task.start_date.strftime('%m/%d') }} - {{ task.end_date.strftime('%m/%d') }}</small>
+                                        <div class="mt-1">
+                                            <span class="badge bg-primary">{{ task.priority }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <h6 class="text-center bg-warning text-dark p-2 rounded">Will Do</h6>
+                        <div id="will-do-column" class="sortable-column min-height-400">
+                            {% for task in tasks if task.will_do and task.can_do %}
+                            <div class="task-card" data-task-id="{{ task.id }}">
+                                <div class="card mb-2 border-warning">
+                                    <div class="card-body p-2">
+                                        <h6 class="card-title">{{ task.name }}</h6>
+                                        <small class="text-muted">{{ task.start_date.strftime('%m/%d') }} - {{ task.end_date.strftime('%m/%d') }}</small>
+                                        <div class="mt-1">
+                                            <span class="badge bg-warning text-dark">Committed</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <h6 class="text-center bg-success text-white p-2 rounded">Did Do</h6>
+                        <div id="did-do-column" class="sortable-column min-height-400">
+                            {% for task in tasks if task.did_do %}
+                            <div class="task-card" data-task-id="{{ task.id }}">
+                                <div class="card mb-2 border-success">
+                                    <div class="card-body p-2">
+                                        <h6 class="card-title">{{ task.name }}</h6>
+                                        <small class="text-muted">{{ task.start_date.strftime('%m/%d') }} - {{ task.end_date.strftime('%m/%d') }}</small>
+                                        <div class="mt-1">
+                                            <span class="badge bg-success">Completed</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <h6 class="text-center bg-danger text-white p-2 rounded">Constraints</h6>
+                        <div id="constraints-column" class="sortable-column min-height-400">
+                            <div class="alert alert-info">
+                                <h6>Common Constraints:</h6>
+                                <ul class="mb-0">
+                                    <li>Materials not available</li>
+                                    <li>Predecessor not complete</li>
+                                    <li>Resource conflicts</li>
+                                    <li>Design issues</li>
+                                    <li>Weather conditions</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Metrics Cards -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Plan Reliability</h5>
+                <h2 class="text-primary" id="plan-reliability">85%</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Tasks Committed</h5>
+                <h2 class="text-warning" id="tasks-committed">{{ tasks|selectattr('will_do')|list|length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Tasks Completed</h5>
+                <h2 class="text-success" id="tasks-completed">{{ tasks|selectattr('did_do')|list|length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Constraint Items</h5>
+                <h2 class="text-danger" id="constraint-items">3</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.min-height-400 {
+    min-height: 400px;
+}
+.sortable-column {
+    background-color: #f8f9fa;
+    border: 2px dashed #dee2e6;
+    border-radius: 0.375rem;
+    padding: 0.5rem;
+}
+.task-card {
+    cursor: move;
+}
+.task-card:hover {
+    opacity: 0.8;
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+// Initialize sortable columns
+const columns = ['can-do-column', 'will-do-column', 'did-do-column', 'constraints-column'];
+
+columns.forEach(columnId => {
+    new Sortable(document.getElementById(columnId), {
+        group: 'shared',
+        animation: 150,
+        ghostClass: 'sortable-ghost',
+        onEnd: function(evt) {
+            updateTaskCommitment(evt);
+        }
+    });
+});
+
+function updateTaskCommitment(evt) {
+    const taskId = evt.item.dataset.taskId;
+    const newColumn = evt.to.id;
+    
+    let commitmentData = {
+        can_do: false,
+        will_do: false,
+        did_do: false
+    };
+    
+    switch(newColumn) {
+        case 'can-do-column':
+            commitmentData.can_do = true;
+            break;
+        case 'will-do-column':
+            commitmentData.can_do = true;
+            commitmentData.will_do = true;
+            break;
+        case 'did-do-column':
+            commitmentData.can_do = true;
+            commitmentData.will_do = true;
+            commitmentData.did_do = true;
+            break;
+    }
+    
+    // Update task commitment via API
+    fetch(`/pull-planning/update_commitment/${taskId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(commitmentData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            console.log('Commitment updated successfully');
+        }
+    });
+}
+
+// Save commitments
+document.getElementById('save-commitments').addEventListener('click', function() {
+    alert('Commitments saved successfully!');
+});
+
+// Generate report
+document.getElementById('generate-report').addEventListener('click', function() {
+    window.open(`/api/pull-planning-report/{{ project.id }}`, '_blank');
+});
+</script>
+{% endblock %}
+```
+
+## Step 15: API Routes for Data Exchange
+
+### app/routes/api.py
+
+```python
+from flask import Blueprint, jsonify, request, make_response
+from flask_login import login_required, current_user
+from ..models.project import Project
+from ..models.task import Task
+from ..models.resource import Resource, ResourceAssignment
+from ..models import db
+import json
+import pandas as pd
+from io import BytesIO
+
+api_bp = Blueprint('api', __name__)
+
+@api_bp.route('/project/<int:project_id>/tasks')
+@login_required
+def get_project_tasks(project_id):
+    project = Project.query.get_or_404(project_id)
+    tasks = Task.query.filter_by(project_id=project_id).all()
+    
+    task_data = []
+    for task in tasks:
+        task_data.append({
+            'id': task.id,
+            'name': task.name,
+            'start_date': task.start_date.isoformat(),
+            'end_date': task.end_date.isoformat(),
+            'duration': task.duration,
+            'progress': task.progress,
+            'budgeted_cost': float(task.budgeted_cost),
+            'actual_cost': float(task.actual_cost),
+            'can_do': task.can_do,
+            'will_do': task.will_do,
+            'did_do': task.did_do
+        })
+    
+    return jsonify(task_data)
+
+@api_bp.route('/project/<int:project_id>/cost-schedule')
+@login_required
+def get_cost_schedule(project_id):
+    project = Project.query.get_or_404(project_id)
+    tasks = Task.query.filter_by(project_id=project_id).all()
+    
+    # Calculate cumulative costs over time
+    cost_schedule = []
+    cumulative_budget = 0
+    cumulative_actual = 0
+    
+    for task in sorted(tasks, key=lambda t: t.start_date):
+        cumulative_budget += float(task.budgeted_cost)
+        cumulative_actual += float(task.actual_cost)
+        
+        cost_schedule.append({
+            'date': task.start_date.isoformat(),
+            'task': task.name,
+            'budgeted_cost': float(task.budgeted_cost),
+            'actual_cost': float(task.actual_cost),
+            'cumulative_budget': cumulative_budget,
+            'cumulative_actual': cumulative_actual,
+            'variance': cumulative_actual - cumulative_budget
+        })
+    
+    return jsonify(cost_schedule)
+
+@api_bp.route('/project/<int:project_id>/export/excel')
+@login_required
+def export_project_excel(project_id):
+    project = Project.query.get_or_404(project_id)
+    tasks = Task.query.filter_by(project_id=project_id).all()
+    
+    # Create DataFrame
+    task_data = []
+    for task in tasks:
+        task_data.append({
+            'Task ID': task.id,
+            'Task Name': task.name,
+            'Start Date': task.start_date,
+            'End Date': task.end_date,
+            'Duration (Days)': task.duration,
+            'Progress (%)': task.progress,
+            'Budgeted Cost': task.budgeted_cost,
+            'Actual Cost': task.actual_cost,
+            'Can Do': task.can_do,
+            'Will Do': task.will_do,
+            'Did Do': task.did_do,
+            'Priority': task.priority
+        })
+    
+    df = pd.DataFrame(task_data)
+    
+    # Create Excel file in memory
+    output = BytesIO()
+    with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
+        df.to_excel(writer, sheet_name='Tasks', index=False)
+        
+        # Add project summary sheet
+        project_data = pd.DataFrame([{
+            'Project Name': project.name,
+            'Start Date': project.start_date,
+            'End Date': project.end_date,
+            'Budget': project.budget,
+            'Status': project.status,
+            'Total Tasks': len(tasks),
+            'Completed Tasks': len([t for t in tasks if t.progress == 100])
+        }])
+        project_data.to_excel(writer, sheet_name='Project Summary', index=False)
+    
+    output.seek(0)
+    
+    response = make_response(output.getvalue())
+    response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    response.headers['Content-Disposition'] = f'attachment; filename={project.name}_schedule.xlsx'
+    
+    return response
+
+@api_bp.route('/pull-planning-report/<int:project_id>')
+@login_required
+def pull_planning_report(project_id):
+    project = Project.query.get_or_404(project_id)
+    tasks = Task.query.filter_by(project_id=project_id).all()
+    
+    # Generate pull planning metrics
+    total_tasks = len(tasks)
+    can_do_tasks = len([t for t in tasks if t.can_do])
+    will_do_tasks = len([t for t in tasks if t.will_do])
+    did_do_tasks = len([t for t in tasks if t.did_do])
+    
+    plan_reliability = (did_do_tasks / will_do_tasks * 100) if will_do_tasks > 0 else 0
+    
+    report_data = {
+        'project_name': project.name,
+        'report_date': datetime.now().strftime('%Y-%m-%d'),
+        'total_tasks': total_tasks,
+        'can_do_tasks': can_do_tasks,
+        'will_do_tasks': will_do_tasks,
+        'did_do_tasks': did_do_tasks,
+        'plan_reliability': round(plan_reliability, 1),
+        'tasks': []
+    }
+    
+    for task in tasks:
+        report_data['tasks'].append({
+            'name': task.name,
+            'start_date': task.start_date.strftime('%Y-%m-%d'),
+            'end_date': task.end_date.strftime('%Y-%m-%d'),
+            'can_do': task.can_do,
+            'will_do': task.will_do,
+            'did_do': task.did_do,
+            'constraints': json.loads(task.constraints) if task.constraints else []
+        })
+    
+    return jsonify(report_data)
+```
+
+## Step 16: Cost-Loaded Schedule Implementation
+
+### app/routes/cost_schedule.py
+
+```python
+from flask import Blueprint, render_template, jsonify
+from flask_login import login_required
+from ..models.project import Project
+from ..models.task import Task
+from ..models.resource import ResourceAssignment
+import plotly.graph_objects as go
+import plotly.utils
+from datetime import datetime, timedelta
+
+cost_schedule_bp = Blueprint('cost_schedule', __name__)
+
+@cost_schedule_bp.route('/<int:project_id>')
+@login_required
+def cost_schedule(project_id):
+    project = Project.query.get_or_404(project_id)
+    return render_template('cost_schedule.html', project=project)
+
+@cost_schedule_bp.route('/data/<int:project_id>')
+@login_required
+def cost_schedule_data(project_id):
+    project = Project.query.get_or_404(project_id)
+    tasks = Task.query.filter_by(project_id=project_id).order_by(Task.start_date).all()
+    
+    # Calculate S-Curve data
+    dates = []
+    budgeted_cumulative = []
+    actual_cumulative = []
+    
+    current_date = project.start_date
+    end_date = project.end_date
+    budgeted_total = 0
+    actual_total = 0
+    
+    while current_date <= end_date:
+        # Calculate cumulative costs up to current date
+        for task in tasks:
+            if task.start_date <= current_date:
+                if current_date <= task.end_date:
+                    # Task is in progress - proportional cost
+                    days_elapsed = (current_date - task.start_date).days + 1
+                    progress_ratio = min(days_elapsed / task.duration, 1.0)
+                    budgeted_total += float(task.budgeted_cost) * progress_ratio
+                    actual_total += float(task.actual_cost) * (task.progress / 100)
+                else:
+                    # Task is complete
+                    budgeted_total += float(task.budgeted_cost)
+                    actual_total += float(task.actual_cost)
+        
+        dates.append(current_date.strftime('%Y-%m-%d'))
+        budgeted_cumulative.append(budgeted_total)
+        actual_cumulative.append(actual_total)
+        
+        current_date += timedelta(days=1)
+        budgeted_total = 0
+        actual_total = 0
+    
+    # Recalculate properly (cumulative)
+    budgeted_running = 0
+    actual_running = 0
+    budgeted_cumulative = []
+    actual_cumulative = []
+    
+    for i, date_str in enumerate(dates):
+        date_obj = datetime.strptime(date_str, '%Y-%m-%d').date()
+        daily_budgeted = 0
+        daily_actual = 0
+        
+        for task in tasks:
+            if task.start_date <= date_obj <= task.end_date:
+                daily_task_budget = float(task.budgeted_cost) / task.duration
+                daily_task_actual = float(task.actual_cost) / task.duration
+                daily_budgeted += daily_task_budget
+                daily_actual += daily_task_actual
+        
+        budgeted_running += daily_budgeted
+        actual_running += daily_actual
+        budgeted_cumulative.append(budgeted_running)
+        actual_cumulative.append(actual_running)
+    
+    # Create Plotly figure
+    fig = go.Figure()
+    
+    # Add budgeted cost curve
+    fig.add_trace(go.Scatter(
+        x=dates,
+        y=budgeted_cumulative,
+        mode='lines',
+        name='Budgeted Cost (PV)',
+        line=dict(color='blue', width=3)
+    ))
+    
+    # Add actual cost curve
+    fig.add_trace(go.Scatter(
+        x=dates,
+        y=actual_cumulative,
+        mode='lines',
+        name='Actual Cost (AC)',
+        line=dict(color='red', width=3)
+    ))
+    
+    # Add earned value curve (simplified)
+    earned_value = []
+    for i, date_str in enumerate(dates):
+        date_obj = datetime.strptime(date_str, '%Y-%m-%d').date()
+        ev = 0
+        for task in tasks:
+            if task.start_date <= date_obj:
+                ev += float(task.budgeted_cost) * (task.progress / 100)
+        earned_value.append(ev)
+    
+    fig.add_trace(go.Scatter(
+        x=dates,
+        y=earned_value,
+        mode='lines',
+        name='Earned Value (EV)',
+        line=dict(color='green', width=3)
+    ))
+    
+    fig.update_layout(
+        title='Cost-Loaded Schedule (S-Curve)',
+        xaxis_title='Date',
+        yaxis_title='Cumulative Cost ($)',
+        height=500,
+        hovermode='x unified'
+    )
+    
+    return plotly.utils.PlotlyJSONEncoder().encode(fig)
+```
+
+### app/templates/cost_schedule.html
+
+```html
+{% extends "base.html" %}
+
+{% block title %}Cost Schedule - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">{{ project.name }} - Cost-Loaded Schedule</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <button class="btn btn-sm btn-outline-secondary" id="export-cost">
+            <i class="fas fa-download"></i> Export
+        </button>
+    </div>
+</div>
+
+<!-- S-Curve Chart -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Cost S-Curve</h5>
+            </div>
+            <div class="card-body">
+                <div id="cost-curve-plot" style="height: 500px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cost Performance Metrics -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Budget at Completion</h5>
+                <h3 class="text-primary" id="bac">${{ "{:,.2f}".format(project.budget) }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Cost Variance</h5>
+                <h3 class="text-warning" id="cv">$0.00</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Schedule Variance</h5>
+                <h3 class="text-info" id="sv">$0.00</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Cost Performance Index</h5>
+                <h3 class="text-success" id="cpi">1.00</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Load cost schedule data
+fetch('/cost-schedule/data/{{ project.id }}')
+    .then(response => response.json())
+    .then(plotData => {
+        Plotly.newPlot('cost-curve-plot', plotData.data, plotData.layout, {
+            responsive: true,
+            displayModeBar: true
+        });
+    });
+
+// Load cost performance metrics
+fetch('/api/project/{{ project.id }}/cost-schedule')
+    .then(response => response.json())
+    .then(data => {
+        if (data.length > 0) { and task.end_location is not None:
+            # Create time-location line for each task
+            x_coords = [task.start_date, task.end_date]
+            y_coords = [task.start_location, task.end_location]
+            
+            fig.add_trace(go.Scatter(
+                x=x_coords,
+                y=y_coords,
+                mode='lines+markers',
+                name=task.name,
+                line=dict(width=3)
+            ))
+    
+    fig.update_layout(
+        title='Linear Schedule - Time vs Location',
+        xaxis_title='Time',
+        yaxis_title='Location/Station',
+        height=600
+    )
+    
+    return plotly.utils.PlotlyJSONEncoder().encode(fig)
+```
+
+## Step 9: Pull Planning Implementation
+
+### app/routes/pull_planning.py
+
+```python
+from flask import Blueprint, render_template, request, jsonify
+from flask_login import login_required
+from ..models.project import Project
+from ..models.task import Task
+from ..models import db
+import json
+
+pull_planning_bp = Blueprint('pull_planning', __name__)
+
+@pull_planning_bp.route('/<int:project_id>')
+@login_required
+def pull_planning(project_id):
+    project = Project.query.get_or_404(project_id)
+    tasks = Task.query.filter_by(project_id=project_id).all()
+    return render_template('pull_planning.html', project=project, tasks=tasks)
+
+@pull_planning_bp.route('/update_commitment/<int:task_id>', methods=['POST'])
+@login_required
+def update_commitment(task_id):
+    task = Task.query.get_or_404(task_id)
+    data = request.get_json()
+    
+    task.can_do = data.get('can_do', task.can_do)
+    task.will_do = data.get('will_do', task.will_do)
+    task.did_do = data.get('did_do', task.did_do)
+    task.constraints = json.dumps(data.get('constraints', []))
+    
+    db.session.commit()
+    
+    return jsonify({'status': 'success'})
+```
+
+## Step 10: Base Template
+
+### app/templates/base.html
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Construction Scheduler{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- DHXGantt CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/dhtmlx-gantt/8.0.6/dhtmlxgantt.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <style>
+        .sidebar {
+            height: 100vh;
+            background-color: #f8f9fa;
+            border-right: 1px solid #dee2e6;
+        }
+        .main-content {
+            height: 100vh;
+            overflow-y: auto;
+        }
+        .gantt-container {
+            height: 500px;
+        }
+        .linear-chart {
+            height: 600px;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+                        <span>Construction Scheduler</span>
+                    </h6>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('dashboard.index') }}">
+                                <i class="fas fa-tachometer-alt"></i> Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('projects.list_projects') }}">
+                                <i class="fas fa-project-diagram"></i> Projects
+                            </a>
+                        </li>
+                    </ul>
+                    
+                    {% if current_user.is_authenticated %}
+                    <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+                        <span>Scheduling Tools</span>
+                    </h6>
+                    <ul class="nav flex-column mb-2">
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" id="gantt-link">
+                                <i class="fas fa-chart-gantt"></i> Gantt Charts
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" id="linear-link">
+                                <i class="fas fa-chart-line"></i> Linear Schedule
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" id="pull-planning-link">
+                                <i class="fas fa-tasks"></i> Pull Planning
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" id="cost-schedule-link">
+                                <i class="fas fa-dollar-sign"></i> Cost Schedule
+                            </a>
+                        </li>
+                    </ul>
+                    {% endif %}
+                    
+                    <hr>
+                    {% if current_user.is_authenticated %}
+                    <div class="px-3">
+                        <small class="text-muted">Logged in as: {{ current_user.username }}</small>
+                        <br>
+                        <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-secondary mt-2">Logout</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </nav>
+            
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show mt-3" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- DHXGantt JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dhtmlx-gantt/8.0.6/dhtmlxgantt.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.min.js"></script>
+    
+    <!-- Plotly.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.26.0/plotly.min.js"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
+```
+
+## Step 11: Dashboard Template
+
+### app/templates/dashboard.html
+
+```html
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Dashboard</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('projects.create_project') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> New Project
+        </a>
+    </div>
+</div>
+
+<!-- Metrics Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Projects</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ metrics.total_projects }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-project-diagram fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Active Projects</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ metrics.active_projects }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-play fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total Tasks</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ metrics.total_tasks }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-tasks fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Completion Rate</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ "%.1f"|format(metrics.completion_rate) }}%</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-percentage fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Projects -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Recent Projects</h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Project Name</th>
+                        <th>Status</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Budget</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for project in projects %}
+                    <tr>
+                        <td>{{ project.name }}</td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if project.status == 'active' else 'secondary' }}">
+                                {{ project.status.title() }}
+                            </span>
+                        </td>
+                        <td>{{ project.start_date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ project.end_date.strftime('%Y-%m-%d') }}</td>
+                        <td>${{ "{:,.2f}".format(project.budget) }}</td>
+                        <td>
+                            <a href="{{ url_for('gantt.gantt_chart', project_id=project.id) }}" class="btn btn-sm btn-primary">Gantt</a>
+                            <a href="{{ url_for('linear.linear_schedule', project_id=project.id) }}" class="btn btn-sm btn-info">Linear</a>
+                            <a href="{{ url_for('pull_planning.pull_planning', project_id=project.id) }}" class="btn btn-sm btn-warning">Pull Planning</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center">No projects found. <a href="{{ url_for('projects.create_project') }}">Create your first project</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+```
