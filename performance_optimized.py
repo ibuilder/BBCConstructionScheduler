@@ -113,6 +113,8 @@ def register_blueprints_lazy(app):
     from blueprints.resources import resources_bp
     from blueprints.snapshots import snapshots_bp
     from blueprints.api import api_bp
+    from blueprints.reports import reports_bp
+    from blueprints.file_manager import file_manager_bp
     
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -122,3 +124,5 @@ def register_blueprints_lazy(app):
     app.register_blueprint(resources_bp)
     app.register_blueprint(snapshots_bp)
     app.register_blueprint(api_bp)
+    app.register_blueprint(reports_bp)
+    app.register_blueprint(file_manager_bp)

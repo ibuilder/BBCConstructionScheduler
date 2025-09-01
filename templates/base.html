@@ -47,6 +47,12 @@
                             Projects
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('reports.dashboard') }}">
+                            <i data-feather="bar-chart-2" width="16" height="16" class="me-1"></i>
+                            Reports
+                        </a>
+                    </li>
                 </ul>
                 
                 <ul class="navbar-nav">
@@ -95,7 +101,11 @@
     
     <!-- Initialize Feather Icons -->
     <script>
-        feather.replace();
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
+        });
     </script>
     
     {% block extra_scripts %}{% endblock %}

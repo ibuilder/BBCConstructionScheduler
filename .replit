@@ -2,7 +2,7 @@ modules = ["python-3.11", "postgresql-16"]
 
 [nix]
 channel = "stable-25_05"
-packages = ["glibcLocales", "openssl", "postgresql"]
+packages = ["glibcLocales", "openssl", "postgresql", "xcodebuild", "zlib"]
 
 [deployment]
 deploymentTarget = "autoscale"
@@ -30,7 +30,7 @@ args = "gunicorn --bind 0.0.0.0:5000 --reuse-port --reload main:app"
 waitForPort = 5000
 
 [agent]
-integrations = ["styling_replit==1.0.0", "python_database==1.0.0", "python_log_in_with_replit==1.0.0"]
+integrations = ["styling_replit==1.0.0", "python_log_in_with_replit==1.0.0", "python_database==1.0.0"]
 
 [[ports]]
 localPort = 5000

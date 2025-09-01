@@ -196,6 +196,32 @@
                                 <i data-feather="camera" width="16" height="16" class="me-2"></i>
                                 Schedule Snapshots
                             </a>
+                            {% if current_user.role in ['admin', 'manager', 'scheduler'] %}
+                            <button class="btn btn-outline-secondary" onclick="showImportModal()">
+                                <i data-feather="upload" width="16" height="16" class="me-2"></i>
+                                Import MPP/XER
+                            </button>
+                            {% endif %}
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <i data-feather="download" width="16" height="16" class="me-2"></i>
+                                    Export
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" href="{{ url_for('file_manager.export_file', project_id=project.id, format_type='excel') }}">
+                                        <i data-feather="file-text" width="16" height="16" class="me-2"></i>
+                                        Excel Format
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('file_manager.export_file', project_id=project.id, format_type='xml') }}">
+                                        <i data-feather="code" width="16" height="16" class="me-2"></i>
+                                        XML Format
+                                    </a></li>
+                                </ul>
+                            </div>
+                            <a href="{{ url_for('reports.project_report', project_id=project.id) }}" class="btn btn-info">
+                                <i data-feather="bar-chart" width="16" height="16" class="me-2"></i>
+                                View Report
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -388,6 +414,35 @@
 </div>
 {% endblock %}
 
+<!-- Import Modal -->
+<div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Import Project File</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('file_manager.import_file', project_id=project.id) }}" method="post" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="fileInput" class="form-label">Select File</label>
+                        <input type="file" class="form-control" id="fileInput" name="file" accept=".mpp,.xer,.xml,.xlsx" required>
+                        <div class="form-text">Supported formats: .mpp, .xer, .xml, .xlsx (max 50MB)</div>
+                    </div>
+                    <div class="alert alert-warning">
+                        <i data-feather="info" width="16" height="16" class="me-2"></i>
+                        A snapshot will be created before import for rollback capability.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Import</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 {% block extra_scripts %}
 <script>
     // Initialize tooltips
@@ -395,5 +450,9 @@
     var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
         return new bootstrap.Tooltip(tooltipTriggerEl);
     });
+
+    function showImportModal() {
+        new bootstrap.Modal(document.getElementById('importModal')).show();
+    }
 </script>
 {% endblock %}

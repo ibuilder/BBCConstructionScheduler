@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Reports Dashboard - Construction Scheduler{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i data-feather="bar-chart-2" class="me-2"></i>Reports Dashboard</h1>
+    <div class="btn-group" role="group">
+        <a href="{{ url_for('reports.schedule_health') }}" class="btn btn-outline-primary">
+            <i data-feather="activity" width="16" height="16" class="me-1"></i>
+            Schedule Health
+        </a>
+        <a href="{{ url_for('reports.resource_utilization') }}" class="btn btn-outline-primary">
+            <i data-feather="users" width="16" height="16" class="me-1"></i>
+            Resources
+        </a>
+    </div>
+</div>
+
+<!-- Overall Health Score -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="card-title">Overall Portfolio Health</h3>
+                <div class="display-4 mb-3">
+                    <span class="badge bg-{% if overall_health_score >= 80 %}success{% elif overall_health_score >= 60 %}warning{% else %}danger{% endif %} fs-1">
+                        {{ "%.0f"|format(overall_health_score) }}%
+                    </span>
+                </div>
+                <p class="text-muted">Based on {{ total_projects }} projects</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <i data-feather="folder" width="32" height="32" class="text-primary mb-2"></i>
+                <h4 class="card-title">{{ total_projects }}</h4>
+                <p class="card-text text-muted">Total Projects</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <i data-feather="play-circle" width="32" height="32" class="text-success mb-2"></i>
+                <h4 class="card-title">{{ active_projects }}</h4>
+                <p class="card-text text-muted">Active Projects</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <i data-feather="check-circle" width="32" height="32" class="text-info mb-2"></i>
+                <h4 class="card-title">{{ completed_projects }}</h4>
+                <p class="card-text text-muted">Completed Projects</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <i data-feather="alert-triangle" width="32" height="32" class="text-warning mb-2"></i>
+                <h4 class="card-title">{{ delayed_projects|length }}</h4>
+                <p class="card-text text-muted">At Risk Projects</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Critical Alerts -->
+{% if critical_alerts %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i data-feather="alert-circle" class="me-2"></i>Critical Alerts</h5>
+            </div>
+            <div class="card-body">
+                {% for alert in critical_alerts[:5] %}
+                <div class="alert alert-{% if alert.priority == 'high' %}danger{% else %}warning{% endif %} d-flex align-items-center">
+                    <i data-feather="{% if alert.type == 'overdue_task' %}clock{% elif alert.type == 'budget_overrun' %}dollar-sign{% else %}calendar{% endif %}" class="me-2"></i>
+                    <div class="flex-grow-1">
+                        <strong>{{ alert.message }}</strong>
+                        <br><small class="text-muted">Project: {{ alert.project }}</small>
+                    </div>
+                    <a href="{{ url_for('reports.project_report', project_id=alert.project_id) }}" class="btn btn-sm btn-outline-dark">
+                        View Details
+                    </a>
+                </div>
+                {% endfor %}
+                {% if critical_alerts|length > 5 %}
+                <p class="text-muted">... and {{ critical_alerts|length - 5 }} more alerts</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Project Health Overview -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Project Health Overview</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Health Score</th>
+                                <th>Completion</th>
+                                <th>Tasks Behind</th>
+                                <th>Budget Variance</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in project_health_data %}
+                            <tr>
+                                <td>
+                                    <strong>{{ item.project.name }}</strong>
+                                    <br><small class="text-muted">{{ item.project.project_number }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if item.health_score >= 80 %}success{% elif item.health_score >= 60 %}warning{% else %}danger{% endif %}">
+                                        {{ "%.0f"|format(item.health_score) }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar" role="progressbar" style="width: {{ item.completion_percentage }}%">
+                                            {{ "%.0f"|format(item.completion_percentage) }}%
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if item.tasks_behind > 0 %}
+                                    <span class="badge bg-danger">{{ item.tasks_behind }}</span>
+                                    {% else %}
+                                    <span class="badge bg-success">0</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="{% if item.budget_variance > 10 %}text-danger{% elif item.budget_variance > 0 %}text-warning{% else %}text-success{% endif %}">
+                                        {{ "%.1f"|format(item.budget_variance) }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if item.project.status == 'active' %}primary{% elif item.project.status == 'completed' %}success{% else %}secondary{% endif %}">
+                                        {{ item.project.status.title() }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('reports.project_report', project_id=item.project.id) }}" class="btn btn-outline-primary">
+                                            <i data-feather="eye" width="12" height="12"></i>
+                                        </a>
+                                        <a href="{{ url_for('projects.detail', id=item.project.id) }}" class="btn btn-outline-secondary">
+                                            <i data-feather="edit" width="12" height="12"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Resource Utilization Summary -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Resource Utilization</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h4 class="text-primary">{{ resource_metrics.total_resources }}</h4>
+                        <p class="text-muted">Total Resources</p>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-success">{{ "%.0f"|format(resource_metrics.average_utilization) }}%</h4>
+                        <p class="text-muted">Avg. Utilization</p>
+                    </div>
+                </div>
+                <div class="progress mb-2">
+                    <div class="progress-bar bg-success" style="width: {{ resource_metrics.average_utilization }}%"></div>
+                </div>
+                <p class="text-muted small">Efficiency Score: {{ resource_metrics.efficiency_score }}%</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('reports.schedule_health') }}" class="btn btn-primary">
+                        <i data-feather="activity" width="16" height="16" class="me-2"></i>
+                        View Schedule Health
+                    </a>
+                    <a href="{{ url_for('reports.resource_utilization') }}" class="btn btn-info">
+                        <i data-feather="users" width="16" height="16" class="me-2"></i>
+                        Resource Analysis
+                    </a>
+                    <button class="btn btn-success" onclick="refreshDashboard()">
+                        <i data-feather="refresh-cw" width="16" height="16" class="me-2"></i>
+                        Refresh Data
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function refreshDashboard() {
+    location.reload();
+}
+
+// Auto-refresh every 5 minutes
+setInterval(refreshDashboard, 300000);
+</script>
+{% endblock %}
