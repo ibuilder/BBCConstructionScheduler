@@ -43,6 +43,41 @@ body {
     margin-right: 0.25rem;
 }
 
+/* Primary button styling for consistent coloring */
+.btn-primary {
+    background-color: var(--scheduler-primary);
+    border-color: var(--scheduler-primary);
+    color: #fff;
+}
+
+.btn-primary:hover {
+    background-color: #0b5ed7;
+    border-color: #0a58ca;
+    color: #fff;
+}
+
+.btn-primary:focus,
+.btn-primary.focus {
+    background-color: #0b5ed7;
+    border-color: #0a58ca;
+    box-shadow: 0 0 0 0.2rem rgba(49, 132, 253, 0.5);
+    color: #fff;
+}
+
+.btn-primary:active,
+.btn-primary.active {
+    background-color: #0a58ca;
+    border-color: #0a53be;
+    color: #fff;
+}
+
+.btn-primary:disabled,
+.btn-primary.disabled {
+    background-color: var(--scheduler-primary);
+    border-color: var(--scheduler-primary);
+    opacity: 0.65;
+}
+
 /* Table improvements */
 .table th {
     font-weight: 600;
