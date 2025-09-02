@@ -2,6 +2,7 @@ from datetime import datetime, date
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
+from sqlalchemy.dialects.postgresql import JSON
 from app import db
 import json
 
@@ -243,3 +244,134 @@ class UserActivity(db.Model):
     
     # Relationships
     user = db.relationship('User', backref='activities')
+
+
+class BIMModel(db.Model):
+    __tablename__ = 'bim_models'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    file_path = db.Column(db.String(500), nullable=False)
+    file_type = db.Column(db.String(10), nullable=False)  # gltf, fbx, obj, etc.
+    file_size = db.Column(db.BigInteger)  # File size in bytes
+    project_id = db.Column(db.Integer, db.ForeignKey('projects.id'), nullable=True)
+    created_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # 3D Transform properties (stored as JSON arrays [x, y, z])
+    position = db.Column(JSON, default=[0, 0, 0])
+    rotation = db.Column(JSON, default=[0, 0, 0])
+    scale = db.Column(JSON, default=[1, 1, 1])
+    
+    # BIM Metadata  
+    bim_metadata = db.Column(JSON)  # Additional model metadata (materials, textures, etc.)
+    is_active = db.Column(db.Boolean, default=True)
+    
+    # Relationships
+    creator = db.relationship('User', backref='created_bim_models')
+    annotations = db.relationship('BIMAnnotation', backref='model', lazy=True, cascade='all, delete-orphan')
+
+
+class BIMAnnotation(db.Model):
+    __tablename__ = 'bim_annotations'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    model_id = db.Column(db.Integer, db.ForeignKey('bim_models.id'), nullable=False)
+    position = db.Column(JSON, nullable=False)  # 3D position [x, y, z]
+    text = db.Column(db.Text, nullable=False)
+    annotation_type = db.Column(db.String(20), default='info')  # info, warning, error, success, task
+    task_id = db.Column(db.Integer, db.ForeignKey('tasks.id'), nullable=True)  # Link to project task
+    created_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Visual properties
+    color = db.Column(db.String(7))  # Hex color code
+    icon = db.Column(db.String(50))  # Icon identifier
+    is_visible = db.Column(db.Boolean, default=True)
+    
+    # Relationships
+    creator = db.relationship('User', backref='created_annotations')
+    task = db.relationship('Task', backref='bim_annotations')
+
+
+class APIKey(db.Model):
+    __tablename__ = 'api_keys'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(100), unique=True, nullable=False, index=True)
+    secret = db.Column(db.String(128), nullable=False)  # For webhook signatures
+    name = db.Column(db.String(200), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    permissions = db.Column(JSON)  # List of permissions
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    last_used = db.Column(db.DateTime)
+    expires_at = db.Column(db.DateTime)
+    revoked_at = db.Column(db.DateTime)
+    
+    # Usage tracking
+    request_count = db.Column(db.Integer, default=0)
+    last_ip = db.Column(db.String(45))  # IPv6 compatible
+    
+    # Relationships
+    user = db.relationship('User', backref='api_keys')
+    usage_logs = db.relationship('APIUsage', backref='api_key', lazy=True, cascade='all, delete-orphan')
+
+
+class APIWebhook(db.Model):
+    __tablename__ = 'api_webhooks'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    url = db.Column(db.String(500), nullable=False)
+    secret = db.Column(db.String(64), nullable=False)  # For signature verification
+    events = db.Column(JSON, nullable=False)  # List of events to listen for
+    is_active = db.Column(db.Boolean, default=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('companies.id'), nullable=False)
+    created_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Delivery tracking
+    last_delivery = db.Column(db.DateTime)
+    delivery_count = db.Column(db.Integer, default=0)
+    failed_deliveries = db.Column(db.Integer, default=0)
+    
+    # Relationships
+    creator = db.relationship('User', backref='created_webhooks')
+    delivery_logs = db.relationship('WebhookDelivery', backref='webhook', lazy=True)
+
+
+class WebhookDelivery(db.Model):
+    __tablename__ = 'webhook_deliveries'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    webhook_id = db.Column(db.Integer, db.ForeignKey('api_webhooks.id'), nullable=False)
+    event_type = db.Column(db.String(100), nullable=False)
+    payload = db.Column(JSON, nullable=False)
+    status = db.Column(db.String(20), nullable=False)  # success, failed, pending
+    response_code = db.Column(db.Integer)
+    response_body = db.Column(db.Text)
+    delivered_at = db.Column(db.DateTime, default=datetime.utcnow)
+    retry_count = db.Column(db.Integer, default=0)
+    next_retry = db.Column(db.DateTime)
+
+
+class APIUsage(db.Model):
+    __tablename__ = 'api_usage'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    api_key_id = db.Column(db.Integer, db.ForeignKey('api_keys.id'), nullable=False)
+    endpoint = db.Column(db.String(200), nullable=False)
+    method = db.Column(db.String(10), nullable=False)  # GET, POST, PUT, DELETE
+    status_code = db.Column(db.Integer, nullable=False)
+    response_time = db.Column(db.Float)  # Response time in seconds
+    ip_address = db.Column(db.String(45))
+    user_agent = db.Column(db.String(500))
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+    
+    # Request details
+    request_size = db.Column(db.Integer)  # Request body size in bytes
+    response_size = db.Column(db.Integer)  # Response body size in bytes

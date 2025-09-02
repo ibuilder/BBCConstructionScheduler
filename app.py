@@ -74,10 +74,10 @@ def create_app():
     # Import models but don't create tables during startup
     # Tables will be created on first database access or via migrate command
     try:
-        import models  # noqa: F401
-        logging.info("Models imported successfully")
+        # Import models without creating tables immediately
+        logging.info("Deferring model import to avoid circular dependencies")
     except Exception as e:
-        logging.error(f"Error importing models: {e}")
+        logging.error(f"Error during model setup: {e}")
         
     # Add a function to initialize database when needed
     def init_db():

@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Documentation - Construction Scheduler</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/themes/prism.min.css">
+    <style>
+        .api-endpoint { 
+            border-left: 4px solid #007bff; 
+            background: #f8f9fa;
+            margin: 1rem 0;
+        }
+        .method-get { border-left-color: #28a745; }
+        .method-post { border-left-color: #ffc107; }
+        .method-put { border-left-color: #17a2b8; }
+        .method-delete { border-left-color: #dc3545; }
+        
+        .method-badge.badge-get { background-color: #28a745; }
+        .method-badge.badge-post { background-color: #ffc107; color: #212529; }
+        .method-badge.badge-put { background-color: #17a2b8; }
+        .method-badge.badge-delete { background-color: #dc3545; }
+        
+        .sidebar {
+            position: sticky;
+            top: 20px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+        
+        .api-tester {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+        }
+        
+        pre code {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="#">Construction Scheduler API</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('main.dashboard') }}">← Back to App</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <!-- Sidebar Navigation -->
+            <div class="col-lg-3">
+                <div class="sidebar">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">API Documentation</h5>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <a href="#getting-started" class="list-group-item list-group-item-action">Getting Started</a>
+                            <a href="#authentication" class="list-group-item list-group-item-action">Authentication</a>
+                            <a href="#mobile-endpoints" class="list-group-item list-group-item-action">Mobile App</a>
+                            <a href="#project-endpoints" class="list-group-item list-group-item-action">Projects</a>
+                            <a href="#task-endpoints" class="list-group-item list-group-item-action">Tasks</a>
+                            <a href="#webhook-endpoints" class="list-group-item list-group-item-action">Webhooks</a>
+                            <a href="#sync-endpoints" class="list-group-item list-group-item-action">Synchronization</a>
+                            <a href="#rate-limiting" class="list-group-item list-group-item-action">Rate Limiting</a>
+                            <a href="#api-tester" class="list-group-item list-group-item-action">API Tester</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-lg-9">
+                <!-- Getting Started -->
+                <section id="getting-started" class="mb-5">
+                    <h2>Getting Started</h2>
+                    <p class="lead">Welcome to the Construction Scheduler API v2. This RESTful API provides comprehensive access to project management functionality, designed especially for mobile applications and external integrations.</p>
+                    
+                    <h4>Base URL</h4>
+                    <div class="api-endpoint p-3">
+                        <code>{{ request.url_root }}api/v2/</code>
+                    </div>
+                    
+                    <h4>Response Format</h4>
+                    <p>All API responses are in JSON format. Successful responses include relevant data, while errors include an <code>error</code> field with a descriptive message.</p>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Success Response</h6>
+<pre><code class="language-json">{
+  "success": true,
+  "data": { ... },
+  "message": "Operation completed"
+}</code></pre>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Error Response</h6>
+<pre><code class="language-json">{
+  "error": "Invalid API key",
+  "code": 401,
+  "details": { ... }
+}</code></pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Authentication -->
+                <section id="authentication" class="mb-5">
+                    <h2>Authentication</h2>
+                    <p>The API uses API keys for authentication. Include your API key in the request header or as a query parameter.</p>
+                    
+                    <h4>API Key Header</h4>
+<pre><code class="language-bash">curl -H "X-API-Key: your-api-key" {{ request.url_root }}api/v2/mobile/dashboard</code></pre>
+                    
+                    <h4>Query Parameter</h4>
+<pre><code class="language-bash">curl "{{ request.url_root }}api/v2/mobile/dashboard?api_key=your-api-key"</code></pre>
+                    
+                    <h4>Permissions</h4>
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Permission</th>
+                                    <th>Description</th>
+                                    <th>Endpoints</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>read</code></td>
+                                    <td>Read access to projects and tasks</td>
+                                    <td>GET endpoints</td>
+                                </tr>
+                                <tr>
+                                    <td><code>write</code></td>
+                                    <td>Create and update projects and tasks</td>
+                                    <td>POST, PUT endpoints</td>
+                                </tr>
+                                <tr>
+                                    <td><code>mobile</code></td>
+                                    <td>Mobile app specific endpoints</td>
+                                    <td>/mobile/* endpoints</td>
+                                </tr>
+                                <tr>
+                                    <td><code>admin</code></td>
+                                    <td>Administrative access</td>
+                                    <td>All endpoints</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Mobile Endpoints -->
+                <section id="mobile-endpoints" class="mb-5">
+                    <h2>Mobile App Endpoints</h2>
+                    
+                    <!-- Mobile Login -->
+                    <div class="api-endpoint method-post p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge method-badge badge-post me-2">POST</span>
+                            <h5 class="mb-0">/mobile/auth/login</h5>
+                        </div>
+                        <p>Authenticate user and get API key for mobile session.</p>
+                        
+                        <h6>Request Body</h6>
+<pre><code class="language-json">{
+  "username": "john_doe",
+  "password": "secure_password",
+  "device_id": "unique-device-id",
+  "device_info": {
+    "platform": "iOS",
+    "version": "14.0"
+  }
+}</code></pre>
+                        
+                        <h6>Response</h6>
+<pre><code class="language-json">{
+  "success": true,
+  "user": {
+    "id": 1,
+    "username": "john_doe",
+    "full_name": "John Doe",
+    "role": "manager"
+  },
+  "api_key": "bb_xyz123...",
+  "permissions": ["read", "write", "mobile"]
+}</code></pre>
+                    </div>
+
+                    <!-- Mobile Dashboard -->
+                    <div class="api-endpoint method-get p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge method-badge badge-get me-2">GET</span>
+                            <h5 class="mb-0">/mobile/dashboard</h5>
+                        </div>
+                        <p>Get dashboard data for mobile app including active projects and assigned tasks.</p>
+                        
+                        <h6>Response</h6>
+<pre><code class="language-json">{
+  "user": {
+    "id": 1,
+    "name": "John Doe",
+    "role": "manager"
+  },
+  "projects": [
+    {
+      "id": 1,
+      "name": "Office Building Construction",
+      "status": "active",
+      "progress": 65.5,
+      "end_date": "2025-12-31T00:00:00"
+    }
+  ],
+  "assigned_tasks": [
+    {
+      "id": 1,
+      "name": "Foundation Inspection",
+      "project_name": "Office Building Construction",
+      "status": "in_progress",
+      "progress": 75,
+      "end_date": "2025-09-15T00:00:00",
+      "priority": "high"
+    }
+  ]
+}</code></pre>
+                    </div>
+                </section>
+
+                <!-- Project Endpoints -->
+                <section id="project-endpoints" class="mb-5">
+                    <h2>Project Endpoints</h2>
+                    
+                    <!-- List Projects -->
+                    <div class="api-endpoint method-get p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge method-badge badge-get me-2">GET</span>
+                            <h5 class="mb-0">/mobile/projects</h5>
+                        </div>
+                        <p>Get list of projects with filtering and pagination.</p>
+                        
+                        <h6>Query Parameters</h6>
+                        <ul>
+                            <li><code>page</code> (integer) - Page number (default: 1)</li>
+                            <li><code>per_page</code> (integer) - Items per page (default: 20)</li>
+                            <li><code>status</code> (string) - Filter by status</li>
+                            <li><code>search</code> (string) - Search in project names</li>
+                        </ul>
+                    </div>
+
+                    <!-- Project Details -->
+                    <div class="api-endpoint method-get p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge method-badge badge-get me-2">GET</span>
+                            <h5 class="mb-0">/mobile/projects/{project_id}</h5>
+                        </div>
+                        <p>Get detailed project information including phases and recent tasks.</p>
+                    </div>
+                </section>
+
+                <!-- Task Endpoints -->
+                <section id="task-endpoints" class="mb-5">
+                    <h2>Task Endpoints</h2>
+                    
+                    <!-- List Tasks -->
+                    <div class="api-endpoint method-get p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge method-badge badge-get me-2">GET</span>
+                            <h5 class="mb-0">/mobile/tasks</h5>
+                        </div>
+                        <p>Get list of tasks with filtering options.</p>
+                        
+                        <h6>Query Parameters</h6>
+                        <ul>
+                            <li><code>project_id</code> (integer) - Filter by project</li>
+                            <li><code>assigned_only</code> (boolean) - Show only assigned tasks</li>
+                            <li><code>status</code> (string) - Filter by status</li>
+                            <li><code>priority</code> (string) - Filter by priority</li>
+                        </ul>
+                    </div>
+
+                    <!-- Update Task Progress -->
+                    <div class="api-endpoint method-post p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge method-badge badge-post me-2">POST</span>
+                            <h5 class="mb-0">/mobile/tasks/{task_id}/update-progress</h5>
+                        </div>
+                        <p>Update task progress from mobile app.</p>
+                        
+                        <h6>Request Body</h6>
+<pre><code class="language-json">{
+  "progress": 85,
+  "notes": "Almost complete, just need final touches"
+}</code></pre>
+                    </div>
+                </section>
+
+                <!-- Webhook Endpoints -->
+                <section id="webhook-endpoints" class="mb-5">
+                    <h2>Webhook Endpoints</h2>
+                    <p>Webhooks allow external applications to receive real-time notifications when events occur.</p>
+                    
+                    <!-- List Webhooks -->
+                    <div class="api-endpoint method-get p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge method-badge badge-get me-2">GET</span>
+                            <h5 class="mb-0">/webhooks</h5>
+                        </div>
+                        <p>List configured webhooks. Requires <code>admin</code> permission.</p>
+                    </div>
+
+                    <!-- Create Webhook -->
+                    <div class="api-endpoint method-post p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge method-badge badge-post me-2">POST</span>
+                            <h5 class="mb-0">/webhooks</h5>
+                        </div>
+                        <p>Create new webhook. Requires <code>admin</code> permission.</p>
+                        
+                        <h6>Request Body</h6>
+<pre><code class="language-json">{
+  "name": "Project Updates Webhook",
+  "url": "https://your-app.com/webhook/handler",
+  "events": ["task.progress_updated", "project.status_changed"]
+}</code></pre>
+                        
+                        <h6>Available Events</h6>
+                        <ul>
+                            <li><code>task.created</code> - New task created</li>
+                            <li><code>task.progress_updated</code> - Task progress updated</li>
+                            <li><code>task.status_changed</code> - Task status changed</li>
+                            <li><code>project.created</code> - New project created</li>
+                            <li><code>project.status_changed</code> - Project status changed</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- Rate Limiting -->
+                <section id="rate-limiting" class="mb-5">
+                    <h2>Rate Limiting</h2>
+                    <p>API requests are rate limited to prevent abuse and ensure fair usage.</p>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Permission Level</th>
+                                    <th>Requests per Minute</th>
+                                    <th>Requests per Hour</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Basic (read)</td>
+                                    <td>60</td>
+                                    <td>1,000</td>
+                                </tr>
+                                <tr>
+                                    <td>Standard (read/write)</td>
+                                    <td>100</td>
+                                    <td>2,000</td>
+                                </tr>
+                                <tr>
+                                    <td>Premium (mobile)</td>
+                                    <td>200</td>
+                                    <td>5,000</td>
+                                </tr>
+                                <tr>
+                                    <td>Admin</td>
+                                    <td>500</td>
+                                    <td>10,000</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <h4>Rate Limit Headers</h4>
+                    <p>Rate limit information is included in response headers:</p>
+<pre><code>X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 95
+X-RateLimit-Reset: 1630425600</code></pre>
+                </section>
+
+                <!-- API Tester -->
+                <section id="api-tester" class="mb-5">
+                    <h2>API Tester</h2>
+                    <div class="api-tester p-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5>Request Configuration</h5>
+                                <form id="api-test-form">
+                                    <div class="mb-3">
+                                        <label class="form-label">Method</label>
+                                        <select class="form-select" id="method">
+                                            <option value="GET">GET</option>
+                                            <option value="POST">POST</option>
+                                            <option value="PUT">PUT</option>
+                                            <option value="DELETE">DELETE</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">Endpoint</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">{{ request.url_root }}api/v2/</span>
+                                            <input type="text" class="form-control" id="endpoint" placeholder="mobile/dashboard">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">API Key</label>
+                                        <input type="text" class="form-control" id="api-key" placeholder="your-api-key">
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">Request Body (JSON)</label>
+                                        <textarea class="form-control" id="request-body" rows="5" placeholder='{"key": "value"}'></textarea>
+                                    </div>
+                                    
+                                    <button type="submit" class="btn btn-primary">Send Request</button>
+                                    <button type="button" class="btn btn-secondary" onclick="clearTester()">Clear</button>
+                                </form>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <h5>Response</h5>
+                                <div id="response-status" class="mb-3"></div>
+                                <div id="response-headers" class="mb-3"></div>
+                                <pre><code id="response-body" class="language-json">Response will appear here...</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/components/prism-core.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.24.1/plugins/autoloader/prism-autoloader.min.js"></script>
+    
+    <script>
+        document.getElementById('api-test-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const method = document.getElementById('method').value;
+            const endpoint = document.getElementById('endpoint').value;
+            const apiKey = document.getElementById('api-key').value;
+            const requestBody = document.getElementById('request-body').value;
+            
+            const url = `{{ request.url_root }}api/v2/${endpoint}`;
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            
+            if (apiKey) {
+                headers['X-API-Key'] = apiKey;
+            }
+            
+            const config = {
+                method: method,
+                headers: headers
+            };
+            
+            if (method !== 'GET' && requestBody) {
+                config.body = requestBody;
+            }
+            
+            try {
+                const startTime = Date.now();
+                const response = await fetch(url, config);
+                const responseTime = Date.now() - startTime;
+                
+                const responseText = await response.text();
+                let responseJson;
+                
+                try {
+                    responseJson = JSON.parse(responseText);
+                } catch {
+                    responseJson = responseText;
+                }
+                
+                // Update status
+                const statusElement = document.getElementById('response-status');
+                statusElement.innerHTML = `
+                    <div class="alert alert-${response.ok ? 'success' : 'danger'}" role="alert">
+                        <strong>Status:</strong> ${response.status} ${response.statusText} 
+                        <span class="badge bg-secondary ms-2">${responseTime}ms</span>
+                    </div>
+                `;
+                
+                // Update headers
+                const headersHtml = Array.from(response.headers.entries())
+                    .map(([key, value]) => `<code>${key}: ${value}</code>`)
+                    .join('<br>');
+                document.getElementById('response-headers').innerHTML = `
+                    <details>
+                        <summary><strong>Response Headers</strong></summary>
+                        <div class="mt-2">${headersHtml}</div>
+                    </details>
+                `;
+                
+                // Update response body
+                document.getElementById('response-body').textContent = 
+                    typeof responseJson === 'object' 
+                        ? JSON.stringify(responseJson, null, 2) 
+                        : responseJson;
+                
+                // Re-highlight syntax
+                Prism.highlightElement(document.getElementById('response-body'));
+                
+            } catch (error) {
+                document.getElementById('response-status').innerHTML = `
+                    <div class="alert alert-danger" role="alert">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+                document.getElementById('response-body').textContent = error.toString();
+            }
+        });
+        
+        function clearTester() {
+            document.getElementById('endpoint').value = '';
+            document.getElementById('api-key').value = '';
+            document.getElementById('request-body').value = '';
+            document.getElementById('response-status').innerHTML = '';
+            document.getElementById('response-headers').innerHTML = '';
+            document.getElementById('response-body').textContent = 'Response will appear here...';
+        }
+        
+        // Smooth scrolling for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
