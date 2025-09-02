@@ -36,7 +36,7 @@ def create(project_id):
     
     users = User.query.filter(
         User.company_id == current_user.company_id,
-        User.is_active == True
+        User._is_active == True
     ).all()
     form.assigned_to_id.choices = [('0', '-- Assign To --')] + [(str(u.id), u.full_name or u.username) for u in users]
     
@@ -90,7 +90,7 @@ def edit(id):
     
     users = User.query.filter(
         User.company_id == current_user.company_id,
-        User.is_active == True
+        User._is_active == True
     ).all()
     form.assigned_to_id.choices = [('0', '-- Assign To --')] + [(str(u.id), u.full_name or u.username) for u in users]
     

@@ -66,9 +66,12 @@ def test_users(app, test_company):
     ]
     
     for username, role, email in user_configs:
-        # Check if user already exists
+        # Check if user already exists and ensure it has correct properties
         existing = User.query.filter_by(username=username).first()
         if existing:
+            existing.is_active = True
+            existing.role = role
+            existing.company_id = test_company.id
             users[role] = existing
             continue
             
@@ -79,8 +82,9 @@ def test_users(app, test_company):
         user.last_name = role.title()
         user.role = role
         user.company_id = test_company.id
-        user.is_active = True
         user.set_password('testpass123')
+        # Set is_active after password is set
+        user.is_active = True
         db.session.add(user)
         users[role] = user
     

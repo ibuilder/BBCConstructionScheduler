@@ -12,7 +12,7 @@ class TestCompany:
     def test_create_company(self, app, test_company):
         """Test company creation."""
         assert test_company.name == 'Test Construction Co'
-        assert test_company.code == 'TEST'
+        assert test_company.code == 'TESTCO'
         assert test_company.is_active is True
         
     def test_company_relationships(self, app, test_company, test_users):
@@ -56,7 +56,7 @@ class TestProject:
     def test_create_project(self, app, test_project):
         """Test project creation."""
         assert test_project.name == 'Test Project'
-        assert test_project.project_number == 'TEST-001'
+        assert test_project.project_number == 'TEST-PROJECT-001'
         assert test_project.status == 'active'
         assert test_project.budget == 1000000.00
         
@@ -96,7 +96,7 @@ class TestTask:
     def test_create_task(self, app, test_task):
         """Test task creation."""
         assert test_task.name == 'Test Task'
-        assert test_task.task_code == 'TSK-001'
+        assert test_task.task_code == 'TSK-TEST-001'
         assert test_task.duration == 5
         assert test_task.progress == 25.0
         assert test_task.status == 'in_progress'
@@ -135,26 +135,24 @@ class TestTaskDependency:
     def test_create_task_dependency(self, app, test_task):
         """Test task dependency creation."""
         # Create second task
-        task2 = Task(
-            name='Dependent Task',
-            description='Task that depends on the first',
-            task_code='TSK-002',
-            start_date=date.today() + timedelta(days=6),
-            end_date=date.today() + timedelta(days=10),
-            duration=5,
-            project_id=test_task.project_id,
-            phase_id=test_task.phase_id
-        )
+        task2 = Task()
+        task2.name = 'Dependent Task'
+        task2.description = 'Task that depends on the first'
+        task2.task_code = 'TSK-002'
+        task2.start_date = date.today() + timedelta(days=6)
+        task2.end_date = date.today() + timedelta(days=10)
+        task2.duration = 5
+        task2.project_id = test_task.project_id
+        task2.phase_id = test_task.phase_id
         db.session.add(task2)
         db.session.commit()
         
         # Create dependency
-        dependency = TaskDependency(
-            predecessor_id=test_task.id,
-            successor_id=task2.id,
-            dependency_type='FS',
-            lag=1
-        )
+        dependency = TaskDependency()
+        dependency.predecessor_id = test_task.id
+        dependency.successor_id = task2.id
+        dependency.dependency_type = 'FS'
+        dependency.lag = 1
         db.session.add(dependency)
         db.session.commit()
         
@@ -178,29 +176,27 @@ class TestResource:
     def test_resource_types(self, app, test_project):
         """Test different resource types."""
         # Equipment resource
-        equipment = Resource(
-            name='Test Crane',
-            resource_type='equipment',
-            category='lifting',
-            unit='days',
-            cost_per_unit=800.00,
-            project_id=test_project.id,
-            model_number='TC-100',
-            serial_number='12345'
-        )
+        equipment = Resource()
+        equipment.name = 'Test Crane'
+        equipment.resource_type = 'equipment'
+        equipment.category = 'lifting'
+        equipment.unit = 'days'
+        equipment.cost_per_unit = 800.00
+        equipment.project_id = test_project.id
+        equipment.model_number = 'TC-100'
+        equipment.serial_number = '12345'
         db.session.add(equipment)
         
         # Material resource
-        material = Resource(
-            name='Concrete',
-            resource_type='material',
-            category='structural',
-            unit='cubic_yards',
-            cost_per_unit=120.00,
-            project_id=test_project.id,
-            supplier='Test Concrete Co',
-            unit_weight=4000.0
-        )
+        material = Resource()
+        material.name = 'Concrete'
+        material.resource_type = 'material'
+        material.category = 'structural'
+        material.unit = 'cubic_yards'
+        material.cost_per_unit = 120.00
+        material.project_id = test_project.id
+        material.supplier = 'Test Concrete Co'
+        material.unit_weight = 4000.0
         db.session.add(material)
         db.session.commit()
         
@@ -215,15 +211,14 @@ class TestResourceAssignment:
     
     def test_create_resource_assignment(self, app, test_task, test_resource):
         """Test resource assignment creation."""
-        assignment = ResourceAssignment(
-            task_id=test_task.id,
-            resource_id=test_resource.id,
-            quantity=40.0,
-            start_date=test_task.start_date,
-            end_date=test_task.end_date,
-            cost=3400.00,
-            notes='Crew assignment for foundation work'
-        )
+        assignment = ResourceAssignment()
+        assignment.task_id = test_task.id
+        assignment.resource_id = test_resource.id
+        assignment.quantity = 40.0
+        assignment.start_date = test_task.start_date
+        assignment.end_date = test_task.end_date
+        assignment.cost = 3400.00
+        assignment.notes = 'Crew assignment for foundation work'
         db.session.add(assignment)
         db.session.commit()
         
@@ -245,14 +240,13 @@ class TestScheduleSnapshot:
             'created_at': date.today().isoformat()
         }
         
-        snapshot = ScheduleSnapshot(
-            name='Test Baseline',
-            description='Initial project baseline',
-            project_id=test_project.id,
-            created_by_id=test_users['admin'].id,
-            is_baseline=True,
-            snapshot_data=json.dumps(snapshot_data)
-        )
+        snapshot = ScheduleSnapshot()
+        snapshot.name = 'Test Baseline'
+        snapshot.description = 'Initial project baseline'
+        snapshot.project_id = test_project.id
+        snapshot.created_by_id = test_users['admin'].id
+        snapshot.is_baseline = True
+        snapshot.snapshot_data = json.dumps(snapshot_data)
         db.session.add(snapshot)
         db.session.commit()
         

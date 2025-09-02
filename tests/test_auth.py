@@ -9,13 +9,13 @@ class TestAuthentication:
     
     def test_login_page_loads(self, client):
         """Test login page loads correctly."""
-        response = client.get('/login')
+        response = client.get('/auth/login')
         assert response.status_code == 200
         assert b'Login' in response.data
         
     def test_valid_login(self, client, test_users):
         """Test login with valid credentials."""
-        response = client.post('/login', data={
+        response = client.post('/auth/login', data={
             'username': 'testadmin',
             'password': 'testpass123'
         }, follow_redirects=True)
@@ -25,7 +25,7 @@ class TestAuthentication:
         
     def test_invalid_login_wrong_password(self, client, test_users):
         """Test login with invalid password."""
-        response = client.post('/login', data={
+        response = client.post('/auth/login', data={
             'username': 'testadmin',
             'password': 'wrongpassword'
         })
@@ -35,7 +35,7 @@ class TestAuthentication:
         
     def test_invalid_login_wrong_username(self, client, test_users):
         """Test login with invalid username."""
-        response = client.post('/login', data={
+        response = client.post('/auth/login', data={
             'username': 'nonexistent',
             'password': 'testpass123'
         })
@@ -49,7 +49,7 @@ class TestAuthentication:
         login_user(client, 'testadmin', 'testpass123')
         
         # Then logout
-        response = client.get('/logout', follow_redirects=True)
+        response = client.get('/auth/logout', follow_redirects=True)
         assert response.status_code == 200
         
         # Try to access protected page - should redirect to login
@@ -132,7 +132,7 @@ class TestAuthentication:
         user.is_active = False
         db.session.commit()
         
-        response = client.post('/login', data={
+        response = client.post('/auth/login', data={
             'username': 'testadmin',
             'password': 'testpass123'
         })

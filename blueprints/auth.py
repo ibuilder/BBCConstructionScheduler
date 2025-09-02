@@ -25,7 +25,7 @@ def login():
     if form.validate_on_submit():
         user = User.query.filter(
             User.username == form.username.data,
-            User.is_active == True
+            User._is_active == True
         ).first()
         if user and user.check_password(form.password.data):
             login_user(user)

@@ -33,20 +33,30 @@ class User(UserMixin, db.Model):
     last_name = db.Column(db.String(50))
     role = db.Column(db.String(20), default='viewer')  # admin, manager, scheduler, viewer
     company_id = db.Column(db.Integer, db.ForeignKey('companies.id'), nullable=False)
-    is_active = db.Column(db.Boolean, default=True)
+    _is_active = db.Column('is_active', db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
     
     def deactivate(self):
-        self.is_active = False
+        self._is_active = False
     
     def activate(self):
-        self.is_active = True
+        self._is_active = True
     
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+    
+    @property
+    def is_active(self):
+        """Override UserMixin's is_active property."""
+        return self._is_active
+    
+    @is_active.setter
+    def is_active(self, value):
+        """Allow setting is_active for compatibility."""
+        self._is_active = value
     
     @property
     def full_name(self):

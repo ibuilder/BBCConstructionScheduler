@@ -32,7 +32,7 @@ def create():
     managers = User.query.filter(
         User.company_id == current_user.company_id,
         User.role.in_(['admin', 'manager']),
-        User.is_active == True
+        User._is_active == True
     ).all()
     form.project_manager_id.choices = [('0', '-- Select Manager --')] + [(str(u.id), u.full_name or u.username) for u in managers]
     
@@ -70,7 +70,7 @@ def create_wizard():
     managers = User.query.filter(
         User.company_id == current_user.company_id,
         User.role.in_(['admin', 'manager']),
-        User.is_active == True
+        User._is_active == True
     ).all()
     form.project_manager_id.choices = [('0', '-- Select Manager --')] + [(str(u.id), u.full_name or u.username) for u in managers]
     

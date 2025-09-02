@@ -92,7 +92,7 @@ def project_create():
     managers = User.query.filter(
         User.company_id == current_user.company_id,
         User.role.in_(['admin', 'manager']),
-        User.is_active.is_(True)
+        User._is_active.is_(True)
     ).all()
     form.project_manager_id.choices = [('0', '-- Select Manager --')] + [(str(u.id), u.full_name or u.username) for u in managers]
     
@@ -168,7 +168,7 @@ def task_create(project_id):
     phases = Phase.query.filter_by(project_id=project_id).all()
     form.phase_id.choices = [('0', '-- Select Phase --')] + [(str(p.id), p.name) for p in phases]
     
-    users = User.query.filter(User.company_id == current_user.company_id, User.is_active.is_(True)).all()
+    users = User.query.filter(User.company_id == current_user.company_id, User._is_active.is_(True)).all()
     form.assigned_to_id.choices = [('0', '-- Assign To --')] + [(str(u.id), u.full_name or u.username) for u in users]
     
     if form.validate_on_submit():
@@ -219,7 +219,7 @@ def task_edit(id):
     phases = Phase.query.filter_by(project_id=task.project_id).all()
     form.phase_id.choices = [('0', '-- Select Phase --')] + [(str(p.id), p.name) for p in phases]
     
-    users = User.query.filter(User.company_id == current_user.company_id, User.is_active.is_(True)).all()
+    users = User.query.filter(User.company_id == current_user.company_id, User._is_active.is_(True)).all()
     form.assigned_to_id.choices = [('0', '-- Assign To --')] + [(str(u.id), u.full_name or u.username) for u in users]
     
     if form.validate_on_submit():
