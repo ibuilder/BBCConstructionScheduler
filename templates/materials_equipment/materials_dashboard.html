@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Materials Management - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i data-feather="package"></i> Materials Management</h2>
+        <p class="text-muted">{{ project.name }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('materials_equipment.delivery_planning', project_id=project.id) }}" 
+           class="btn btn-info me-2">
+            <i data-feather="calendar"></i> Delivery Planning
+        </a>
+        <a href="{{ url_for('materials_equipment.procurement_tracking', project_id=project.id) }}" 
+           class="btn btn-warning me-2">
+            <i data-feather="clock"></i> Procurement Tracking
+        </a>
+        <a href="{{ url_for('materials_equipment.create_resource', project_id=project.id) }}" 
+           class="btn btn-primary">
+            <i data-feather="plus"></i> Add Material
+        </a>
+    </div>
+</div>
+
+<!-- Procurement Alerts -->
+{% if procurement_alerts %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-warning">
+            <h5><i data-feather="alert-triangle"></i> Procurement Alerts</h5>
+            <ul class="mb-0">
+                {% for alert in procurement_alerts %}
+                <li>{{ alert.message }} - <strong>{{ alert.action_required }}</strong></li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Materials Overview Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-primary">{{ materials|length }}</h3>
+                <p class="text-muted mb-0">Total Materials</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-info">{{ procurement_tracking.status_summary.not_ordered }}</h3>
+                <p class="text-muted mb-0">Not Ordered</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-warning">{{ procurement_tracking.critical_items|length }}</h3>
+                <p class="text-muted mb-0">Critical Items</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-danger">{{ procurement_tracking.overdue_orders|length }}</h3>
+                <p class="text-muted mb-0">Overdue Orders</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Materials by Category -->
+<div class="row">
+    {% for category, category_materials in materials_by_category.items() %}
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5>{{ category }} <span class="badge bg-secondary">{{ category_materials|length }}</span></h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Unit</th>
+                                <th>Cost/Unit</th>
+                                <th>Supplier</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for material in category_materials %}
+                            <tr>
+                                <td>
+                                    <strong>{{ material.name }}</strong>
+                                    {% if material.description %}
+                                    <br><small class="text-muted">{{ material.description[:50] }}...</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ material.unit }}</td>
+                                <td>${{ "{:,.2f}".format(material.cost_per_unit or 0) }}</td>
+                                <td>{{ material.supplier or '-' }}</td>
+                                <td>
+                                    <span class="badge bg-{% if material.availability > 0 %}success{% else %}danger{% endif %}">
+                                        {% if material.availability > 0 %}Available{% else %}Out of Stock{% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not materials %}
+<div class="text-center py-5">
+    <i data-feather="package" class="text-muted" style="width: 48px; height: 48px;"></i>
+    <h4 class="text-muted mt-3">No materials found</h4>
+    <p class="text-muted">Start by adding materials to your project.</p>
+    <a href="{{ url_for('materials_equipment.create_resource', project_id=project.id) }}" 
+       class="btn btn-primary">
+        <i data-feather="plus"></i> Add First Material
+    </a>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Initialize feather icons
+feather.replace();
+
+// Auto-refresh procurement alerts every 5 minutes
+setInterval(function() {
+    fetch(`/materials-equipment/api/projects/{{ project.id }}/procurement/alerts`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.critical_count > 0) {
+                // Show notification badge or update alerts
+                console.log(`${data.critical_count} critical procurement alerts`);
+            }
+        })
+        .catch(error => console.log('Alert check failed:', error));
+}, 300000); // 5 minutes
+</script>
+{% endblock %}

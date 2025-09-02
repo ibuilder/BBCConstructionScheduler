@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Procurement Tracking - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i data-feather="shopping-cart"></i> Procurement Tracking</h2>
+        <p class="text-muted">Long-lead items for {{ project.name }}</p>
+    </div>
+    <div>
+        <button class="btn btn-info me-2" onclick="exportProcurementReport()">
+            <i data-feather="download"></i> Export Report
+        </button>
+        <a href="{{ url_for('materials_equipment.materials_dashboard', project_id=project.id) }}" 
+           class="btn btn-secondary">
+            <i data-feather="arrow-left"></i> Back to Materials
+        </a>
+    </div>
+</div>
+
+<!-- Procurement Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-primary">{{ procurement_summary.total_items }}</h3>
+                <p class="text-muted mb-0">Total Items</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-danger">{{ procurement_summary.critical_items }}</h3>
+                <p class="text-muted mb-0">Critical Items</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-warning">{{ procurement_summary.items_to_order }}</h3>
+                <p class="text-muted mb-0">Need to Order</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-success">${{ "{:,.0f}".format(procurement_summary.total_value) }}</h3>
+                <p class="text-muted mb-0">Total Value</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Long-Lead Items Tracking -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i data-feather="clock"></i> Long-Lead Procurement Items</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <input type="radio" class="btn-check" name="filterOptions" id="all" autocomplete="off" checked>
+                    <label class="btn btn-outline-primary" for="all">All</label>
+                    
+                    <input type="radio" class="btn-check" name="filterOptions" id="critical" autocomplete="off">
+                    <label class="btn btn-outline-danger" for="critical">Critical</label>
+                    
+                    <input type="radio" class="btn-check" name="filterOptions" id="overdue" autocomplete="off">
+                    <label class="btn btn-outline-warning" for="overdue">Need to Order</label>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if long_lead_items %}
+                <div class="table-responsive">
+                    <table class="table table-hover" id="procurementTable">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Category</th>
+                                <th>Lead Time</th>
+                                <th>Order by Date</th>
+                                <th>Risk Level</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in long_lead_items %}
+                            {% set days_until_order = (item.recommended_order_date - (moment().date() if moment else today))|int %}
+                            <tr class="procurement-item" 
+                                data-risk="{{ item.risk_level }}" 
+                                data-overdue="{{ 'true' if days_until_order < 0 else 'false' }}">
+                                <td>
+                                    <strong>{{ item.name }}</strong>
+                                    <br><small class="text-muted">Resource ID: {{ item.resource_id }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ item.category|replace('_', ' ')|title }}</span>
+                                </td>
+                                <td>
+                                    <span class="text-{% if item.estimated_lead_time > 90 %}danger{% elif item.estimated_lead_time > 60 %}warning{% else %}success{% endif %}">
+                                        {{ item.estimated_lead_time }} days
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="{% if days_until_order < 0 %}text-danger{% elif days_until_order < 7 %}text-warning{% else %}text-success{% endif %}">
+                                        {{ item.recommended_order_date.strftime('%b %d, %Y') }}
+                                        {% if days_until_order < 0 %}
+                                        <br><small class="text-danger">{{ abs(days_until_order) }} days overdue</small>
+                                        {% elif days_until_order < 7 %}
+                                        <br><small class="text-warning">{{ days_until_order }} days remaining</small>
+                                        {% endif %}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if item.risk_level == 'high' %}danger{% elif item.risk_level == 'medium' %}warning{% else %}success{% endif %}">
+                                        {{ item.risk_level|title }} Risk
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">Not Ordered</span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-primary btn-sm" onclick="createPurchaseOrder({{ item.resource_id }})">
+                                            <i data-feather="shopping-cart"></i> Order
+                                        </button>
+                                        <button class="btn btn-outline-secondary btn-sm" onclick="viewItemDetails({{ item.resource_id }})">
+                                            <i data-feather="eye"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i data-feather="check-circle" class="text-success" style="width: 48px; height: 48px;"></i>
+                    <h5 class="text-muted mt-3">No long-lead items identified</h5>
+                    <p class="text-muted">All materials appear to have standard lead times.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Procurement Timeline Chart -->
+{% if long_lead_items %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="bar-chart-2"></i> Procurement Timeline</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="procurementTimelineChart" width="400" height="150"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+feather.replace();
+
+// Filter functionality
+document.querySelectorAll('input[name="filterOptions"]').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+        filterTable(this.id);
+    });
+});
+
+function filterTable(filter) {
+    const rows = document.querySelectorAll('.procurement-item');
+    
+    rows.forEach(function(row) {
+        let show = true;
+        
+        if (filter === 'critical') {
+            show = row.dataset.risk === 'high';
+        } else if (filter === 'overdue') {
+            show = row.dataset.overdue === 'true';
+        }
+        
+        row.style.display = show ? '' : 'none';
+    });
+}
+
+// Chart for procurement timeline
+{% if long_lead_items %}
+const ctx = document.getElementById('procurementTimelineChart').getContext('2d');
+const timelineChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: [{% for item in long_lead_items %}'{{ item.name[:20] }}...',{% endfor %}],
+        datasets: [{
+            label: 'Lead Time (Days)',
+            data: [{% for item in long_lead_items %}{{ item.estimated_lead_time }},{% endfor %}],
+            backgroundColor: [
+                {% for item in long_lead_items %}
+                '{% if item.risk_level == "high" %}#dc3545{% elif item.risk_level == "medium" %}#ffc107{% else %}#198754{% endif %}',
+                {% endfor %}
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                title: {
+                    display: true,
+                    text: 'Days'
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                display: false
+            }
+        }
+    }
+});
+{% endif %}
+
+// Action functions
+function createPurchaseOrder(resourceId) {
+    // This would open a purchase order creation modal or redirect to PO page
+    alert(`Creating purchase order for resource ${resourceId}`);
+}
+
+function viewItemDetails(resourceId) {
+    // This would open item details modal
+    alert(`Viewing details for resource ${resourceId}`);
+}
+
+function exportProcurementReport() {
+    // This would generate and download procurement report
+    window.location.href = `/api/projects/{{ project.id }}/procurement/export`;
+}
+
+// Auto-refresh critical alerts every 10 minutes
+setInterval(function() {
+    // Check for new critical items or status changes
+    console.log('Checking for procurement updates...');
+}, 600000); // 10 minutes
+</script>
+{% endblock %}

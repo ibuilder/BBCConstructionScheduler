@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}Delivery Planning - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i data-feather="truck"></i> Material Delivery Planning</h2>
+        <p class="text-muted">{{ project.name }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('materials_equipment.delivery_calendar', project_id=project.id) }}" 
+           class="btn btn-info me-2">
+            <i data-feather="calendar"></i> Calendar View
+        </a>
+        <a href="{{ url_for('materials_equipment.materials_dashboard', project_id=project.id) }}" 
+           class="btn btn-secondary">
+            <i data-feather="arrow-left"></i> Back to Materials
+        </a>
+    </div>
+</div>
+
+<!-- Delivery Plan Summary -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-primary">{{ delivery_plan.deliveries|length }}</h3>
+                <p class="text-muted mb-0">Planned Deliveries</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-warning">{{ delivery_plan.critical_items|length }}</h3>
+                <p class="text-muted mb-0">Critical Items</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-success">${{ "{:,.2f}".format(delivery_plan.total_cost) }}</h3>
+                <p class="text-muted mb-0">Total Cost</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-info">{{ delivery_plan.delivery_schedule|length }}</h3>
+                <p class="text-muted mb-0">Delivery Days</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Critical Items Alert -->
+{% if delivery_plan.critical_items %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-danger">
+            <h5><i data-feather="alert-circle"></i> Critical Long-Lead Items</h5>
+            <p>The following items require immediate attention for procurement:</p>
+            <ul class="mb-0">
+                {% for item in delivery_plan.critical_items %}
+                <li><strong>{{ item.material_name }}</strong> - Order by {{ item.order_by_date.strftime('%B %d, %Y') }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Delivery Schedule Timeline -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="timeline"></i> Optimized Delivery Schedule</h5>
+            </div>
+            <div class="card-body">
+                {% if delivery_plan.delivery_schedule %}
+                    {% for date_str, daily_deliveries in delivery_plan.delivery_schedule.items() %}
+                    <div class="delivery-day mb-4">
+                        <h6 class="text-primary border-bottom pb-2">
+                            <i data-feather="calendar"></i> {{ date_str }}
+                            <span class="badge bg-secondary ms-2">{{ daily_deliveries|length }} deliveries</span>
+                        </h6>
+                        
+                        <div class="row">
+                            {% for delivery in daily_deliveries %}
+                            <div class="col-md-6 mb-3">
+                                <div class="card {% if delivery.critical_path %}border-danger{% endif %}">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <h6 class="card-title">{{ delivery.material_name }}</h6>
+                                                <p class="text-muted small mb-1">
+                                                    Quantity: {{ delivery.quantity }}
+                                                </p>
+                                                {% if delivery.assigned_time_slot != 'TBD' %}
+                                                <p class="text-info small mb-1">
+                                                    <i data-feather="clock"></i> {{ delivery.assigned_time_slot }}
+                                                </p>
+                                                {% endif %}
+                                            </div>
+                                            <div class="text-end">
+                                                {% if delivery.critical_path %}
+                                                <span class="badge bg-danger mb-1">Critical</span>
+                                                {% endif %}
+                                                <div class="text-muted small">
+                                                    ${{ "{:,.2f}".format(delivery.total_cost) }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        {% if delivery.assigned_time_slot == 'TBD' %}
+                                        <div class="alert alert-warning alert-sm mt-2 mb-0">
+                                            <small>Needs rescheduling - day overbooked</small>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="text-center py-4">
+                    <i data-feather="truck" class="text-muted" style="width: 48px; height: 48px;"></i>
+                    <h5 class="text-muted mt-3">No deliveries scheduled</h5>
+                    <p class="text-muted">Material deliveries will appear here once tasks have material assignments.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tasks with Materials -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="list"></i> Tasks with Material Requirements</h5>
+            </div>
+            <div class="card-body">
+                {% if tasks_with_materials %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Task</th>
+                                <th>Start Date</th>
+                                <th>Materials Needed</th>
+                                <th>Status</th>
+                                <th>Priority</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in tasks_with_materials %}
+                            <tr>
+                                <td>
+                                    <strong>{{ task.name }}</strong>
+                                    {% if task.description %}
+                                    <br><small class="text-muted">{{ task.description[:100] }}...</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ task.start_date.strftime('%b %d, %Y') if task.start_date }}</td>
+                                <td>
+                                    {% for assignment in task.resource_assignments %}
+                                        {% if assignment.resource.resource_type == 'material' %}
+                                        <span class="badge bg-info me-1">
+                                            {{ assignment.resource.name }} ({{ assignment.quantity }})
+                                        </span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if task.status == 'completed' %}success{% elif task.status == 'in_progress' %}primary{% elif task.status == 'on_hold' %}warning{% else %}secondary{% endif %}">
+                                        {{ task.status|replace('_', ' ')|title }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if task.priority == 'high' %}danger{% elif task.priority == 'medium' %}warning{% else %}success{% endif %}">
+                                        {{ task.priority|title }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i data-feather="package" class="text-muted" style="width: 48px; height: 48px;"></i>
+                    <h5 class="text-muted mt-3">No tasks with materials</h5>
+                    <p class="text-muted">Assign materials to tasks to see delivery planning.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+feather.replace();
+
+// Add interactivity for delivery planning
+document.addEventListener('DOMContentLoaded', function() {
+    // Highlight critical path items
+    document.querySelectorAll('.border-danger').forEach(function(card) {
+        card.addEventListener('mouseenter', function() {
+            this.classList.add('shadow');
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.classList.remove('shadow');
+        });
+    });
+});
+</script>
+{% endblock %}
