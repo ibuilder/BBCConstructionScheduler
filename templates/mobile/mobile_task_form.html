@@ -11,7 +11,7 @@
 }
 
 .mobile-form-header {
-    background: var(--bs-primary);
+    background: linear-gradient(135deg, var(--bb-primary, #003875) 0%, var(--bb-primary-light, #0056b3) 100%);
     color: white;
     margin: -1rem -1rem 1.5rem -1rem;
     padding: 1rem;
@@ -36,10 +36,10 @@
 .section-title {
     font-size: 1rem;
     font-weight: 600;
-    color: var(--bs-primary);
+    color: var(--bb-primary, #003875);
     margin-bottom: 1rem;
     padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--bs-border-color);
+    border-bottom: 1px solid var(--bb-secondary, #FF6B35);
 }
 
 .form-control, .form-select {
@@ -63,7 +63,7 @@
     text-align: center;
     font-size: 2rem;
     font-weight: bold;
-    color: var(--bs-primary);
+    color: var(--bb-primary, #003875);
     margin: 1rem 0;
 }
 
@@ -78,8 +78,8 @@
 }
 
 .photo-capture:hover {
-    border-color: var(--bs-primary);
-    background: var(--bs-primary-bg-subtle);
+    border-color: var(--bb-primary, #003875);
+    background: rgba(0, 56, 117, 0.1);
 }
 
 .photo-preview {
@@ -111,9 +111,9 @@
 }
 
 .quick-action-btn.selected {
-    background: var(--bs-primary);
+    background: var(--bb-secondary, #FF6B35);
     color: white;
-    border-color: var(--bs-primary);
+    border-color: var(--bb-secondary, #FF6B35);
 }
 
 .location-info {
@@ -156,11 +156,11 @@
     right: 1rem;
     width: 56px;
     height: 56px;
-    background: var(--bs-success);
+    background: var(--bb-success, #28A745);
     color: white;
     border-radius: 50%;
     border: none;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -170,7 +170,7 @@
 
 .floating-save:hover {
     transform: scale(1.1);
-    background: var(--bs-success);
+    background: var(--bb-success, #28A745);
     color: white;
 }
 
@@ -196,8 +196,8 @@
 }
 
 .add-constraint-btn:hover {
-    border-color: var(--bs-primary);
-    color: var(--bs-primary);
+    border-color: var(--bb-primary, #003875);
+    color: var(--bb-primary, #003875);
 }
 </style>
 {% endblock %}

@@ -9,7 +9,7 @@
     <title>{% block title %}Construction Scheduler{% endblock %}</title>
     
     <!-- Bootstrap CSS -->
-    <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -22,8 +22,208 @@
     
     {% block extra_head %}{% endblock %}
     
-    <!-- Mobile-specific styles -->
+    <!-- Balfour Beatty Brand Colors & Mobile-specific styles -->
     <style>
+    :root {
+        /* Balfour Beatty Brand Colors */
+        --bb-primary: #003875;        /* Deep Navy Blue */
+        --bb-primary-light: #0056b3;  /* Lighter Blue */
+        --bb-primary-dark: #002654;   /* Darker Blue */
+        --bb-secondary: #FF6B35;      /* Orange */
+        --bb-secondary-light: #FF8C69; /* Light Orange */
+        --bb-secondary-dark: #E55A2B;  /* Dark Orange */
+        --bb-accent: #F8F9FA;         /* Light Gray */
+        --bb-text: #2C3E50;           /* Dark Gray */
+        --bb-text-light: #6C757D;     /* Medium Gray */
+        --bb-border: #DEE2E6;         /* Light Border */
+        --bb-success: #28A745;        /* Green */
+        --bb-warning: #FFC107;        /* Yellow */
+        --bb-danger: #DC3545;         /* Red */
+        --bb-info: #17A2B8;           /* Cyan */
+    }
+
+    /* Override Bootstrap variables with Balfour Beatty colors */
+    .bg-primary, .btn-primary {
+        background-color: var(--bb-primary) !important;
+        border-color: var(--bb-primary) !important;
+    }
+    
+    .btn-primary:hover, .btn-primary:focus {
+        background-color: var(--bb-primary-light) !important;
+        border-color: var(--bb-primary-light) !important;
+    }
+    
+    .text-primary {
+        color: var(--bb-primary) !important;
+    }
+    
+    .border-primary {
+        border-color: var(--bb-primary) !important;
+    }
+    
+    .btn-secondary {
+        background-color: var(--bb-secondary) !important;
+        border-color: var(--bb-secondary) !important;
+    }
+    
+    .btn-secondary:hover, .btn-secondary:focus {
+        background-color: var(--bb-secondary-dark) !important;
+        border-color: var(--bb-secondary-dark) !important;
+    }
+    
+    .text-secondary {
+        color: var(--bb-secondary) !important;
+    }
+    
+    .navbar-dark {
+        background-color: var(--bb-primary) !important;
+    }
+    
+    .navbar-brand {
+        color: white !important;
+        font-weight: 700;
+    }
+    
+    .nav-link {
+        color: rgba(255, 255, 255, 0.9) !important;
+    }
+    
+    .nav-link:hover {
+        color: var(--bb-secondary-light) !important;
+    }
+    
+    .dropdown-menu {
+        border: 1px solid var(--bb-border);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    }
+    
+    .dropdown-item:hover {
+        background-color: var(--bb-accent);
+        color: var(--bb-primary);
+    }
+    
+    .card {
+        border: 1px solid var(--bb-border);
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+    
+    .card-header {
+        background-color: var(--bb-accent);
+        border-bottom: 1px solid var(--bb-border);
+        font-weight: 600;
+        color: var(--bb-text);
+    }
+    
+    .badge.bg-primary {
+        background-color: var(--bb-primary) !important;
+    }
+    
+    .badge.bg-secondary {
+        background-color: var(--bb-secondary) !important;
+    }
+    
+    .progress-bar {
+        background-color: var(--bb-secondary);
+    }
+    
+    .form-control:focus, .form-select:focus {
+        border-color: var(--bb-primary);
+        box-shadow: 0 0 0 0.2rem rgba(0, 56, 117, 0.25);
+    }
+    
+    .table-striped > tbody > tr:nth-of-type(odd) > td {
+        background-color: rgba(0, 56, 117, 0.05);
+    }
+    
+    .alert-info {
+        background-color: rgba(23, 162, 184, 0.1);
+        border-color: var(--bb-info);
+        color: var(--bb-info);
+    }
+    
+    .alert-warning {
+        background-color: rgba(255, 193, 7, 0.1);
+        border-color: var(--bb-warning);
+        color: #856404;
+    }
+    
+    .alert-success {
+        background-color: rgba(40, 167, 69, 0.1);
+        border-color: var(--bb-success);
+        color: var(--bb-success);
+    }
+    
+    .alert-danger {
+        background-color: rgba(220, 53, 69, 0.1);
+        border-color: var(--bb-danger);
+        color: var(--bb-danger);
+    }
+    
+    /* Custom Balfour Beatty specific styles */
+    .bb-gradient {
+        background: linear-gradient(135deg, var(--bb-primary) 0%, var(--bb-primary-light) 100%);
+    }
+    
+    .bb-card-accent {
+        border-left: 4px solid var(--bb-secondary);
+    }
+    
+    .bb-text-accent {
+        color: var(--bb-secondary) !important;
+    }
+    
+    .bb-divider {
+        height: 2px;
+        background: linear-gradient(90deg, var(--bb-primary), var(--bb-secondary));
+        border: none;
+        margin: 1.5rem 0;
+    }
+    
+    /* Status badges with Balfour Beatty colors */
+    .status-not-started {
+        background-color: var(--bb-text-light) !important;
+        color: white !important;
+    }
+    
+    .status-in-progress {
+        background-color: var(--bb-secondary) !important;
+        color: white !important;
+    }
+    
+    .status-completed {
+        background-color: var(--bb-success) !important;
+        color: white !important;
+    }
+    
+    .status-on-hold {
+        background-color: var(--bb-warning) !important;
+        color: var(--bb-text) !important;
+    }
+    
+    /* Priority badges */
+    .priority-low {
+        background-color: rgba(23, 162, 184, 0.1) !important;
+        color: var(--bb-info) !important;
+        border: 1px solid var(--bb-info) !important;
+    }
+    
+    .priority-medium {
+        background-color: rgba(255, 193, 7, 0.1) !important;
+        color: #856404 !important;
+        border: 1px solid var(--bb-warning) !important;
+    }
+    
+    .priority-high {
+        background-color: rgba(255, 107, 53, 0.1) !important;
+        color: var(--bb-secondary-dark) !important;
+        border: 1px solid var(--bb-secondary) !important;
+    }
+    
+    .priority-critical {
+        background-color: var(--bb-danger) !important;
+        color: white !important;
+    }
+
     @media (max-width: 768px) {
         .container {
             padding-left: 0.75rem;

@@ -12,7 +12,7 @@
 }
 
 .mobile-header {
-    background: var(--bs-primary);
+    background: linear-gradient(135deg, var(--bb-primary, #003875) 0%, var(--bb-primary-light, #0056b3) 100%);
     color: white;
     margin: -0.5rem -0.5rem 1rem -0.5rem;
     padding: 1rem;
@@ -20,7 +20,7 @@
     position: sticky;
     top: 0;
     z-index: 100;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
 }
 
 .mobile-header h1 {
@@ -68,7 +68,7 @@
 .action-icon {
     font-size: 2rem;
     margin-bottom: 0.5rem;
-    color: var(--bs-primary);
+    color: var(--bb-primary, #003875);
 }
 
 .action-title {
@@ -170,11 +170,11 @@
     right: 1rem;
     width: 56px;
     height: 56px;
-    background: var(--bs-primary);
+    background: var(--bb-secondary, #FF6B35);
     color: white;
     border-radius: 50%;
     border: none;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.4);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -184,7 +184,7 @@
 
 .floating-add:hover {
     transform: scale(1.1);
-    background: var(--bs-primary);
+    background: var(--bb-secondary-dark, #E55A2B);
     color: white;
 }
 
@@ -279,7 +279,7 @@
 .stat-number-mobile {
     font-size: 1.25rem;
     font-weight: bold;
-    color: var(--bs-primary);
+    color: var(--bb-primary, #003875);
     margin-bottom: 0.25rem;
 }
 

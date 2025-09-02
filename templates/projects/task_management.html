@@ -58,8 +58,8 @@
 }
 
 .task-item.selected {
-    background: var(--bs-primary-bg-subtle);
-    border-left: 4px solid var(--bs-primary);
+    background: rgba(0, 56, 117, 0.1);
+    border-left: 4px solid var(--bb-primary, #003875);
 }
 
 .task-item:last-child {
@@ -133,7 +133,7 @@
 
 .progress-fill {
     height: 100%;
-    background: var(--bs-success);
+    background: var(--bb-secondary, #FF6B35);
     transition: width 0.3s ease;
 }
 
@@ -165,8 +165,8 @@
     font-size: 1rem;
     font-weight: 600;
     margin-bottom: 1rem;
-    color: var(--bs-primary);
-    border-bottom: 1px solid var(--bs-border-color);
+    color: var(--bb-primary, #003875);
+    border-bottom: 1px solid var(--bb-secondary, #FF6B35);
     padding-bottom: 0.5rem;
 }
 
@@ -201,7 +201,7 @@
 .stat-number {
     font-size: 1.5rem;
     font-weight: bold;
-    color: var(--bs-primary);
+    color: var(--bb-primary, #003875);
 }
 
 .gantt-preview {

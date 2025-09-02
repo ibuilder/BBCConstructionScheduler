@@ -10,7 +10,7 @@
 }
 
 .wizard-header {
-    background: var(--bs-primary);
+    background: linear-gradient(135deg, var(--bb-primary, #003875) 0%, var(--bb-primary-light, #0056b3) 100%);
     color: white;
     padding: 2rem;
     border-radius: 1rem 1rem 0 0;
@@ -44,7 +44,7 @@
 }
 
 .wizard-step.active {
-    background: var(--bs-primary);
+    background: var(--bb-primary, #003875);
     color: white;
 }
 
@@ -68,7 +68,7 @@
 
 .wizard-step.active .wizard-step-number {
     background: white;
-    color: var(--bs-primary);
+    color: var(--bb-primary, #003875);
 }
 
 .wizard-step.completed .wizard-step-number {
@@ -106,19 +106,19 @@
 }
 
 .template-card:hover {
-    border-color: var(--bs-primary);
+    border-color: var(--bb-primary, #003875);
     transform: translateY(-2px);
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+    box-shadow: 0 0.5rem 1rem rgba(0, 56, 117, 0.2);
 }
 
 .template-card.selected {
-    border-color: var(--bs-primary);
-    background: var(--bs-primary-bg-subtle);
+    border-color: var(--bb-primary, #003875);
+    background: rgba(0, 56, 117, 0.1);
 }
 
 .template-icon {
     font-size: 2.5rem;
-    color: var(--bs-primary);
+    color: var(--bb-secondary, #FF6B35);
     margin-bottom: 1rem;
 }
 
@@ -139,8 +139,8 @@
     font-size: 1.25rem;
     font-weight: 600;
     margin-bottom: 1rem;
-    color: var(--bs-primary);
-    border-bottom: 2px solid var(--bs-primary);
+    color: var(--bb-primary, #003875);
+    border-bottom: 2px solid var(--bb-secondary, #FF6B35);
     padding-bottom: 0.5rem;
 }
 
@@ -162,7 +162,7 @@
 
 .progress-bar {
     height: 100%;
-    background: var(--bs-primary);
+    background: linear-gradient(90deg, var(--bb-secondary, #FF6B35) 0%, var(--bb-secondary-light, #FF8C69) 100%);
     border-radius: 3px;
     transition: width 0.3s ease;
 }
