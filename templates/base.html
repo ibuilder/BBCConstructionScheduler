@@ -570,6 +570,30 @@
             }
         }
         
+        // Global function for toggling configuration forms
+        function toggleConfig(connectorId) {
+            const configDiv = document.getElementById(connectorId + '-config');
+            if (configDiv) {
+                configDiv.style.display = configDiv.style.display === 'none' ? 'block' : 'none';
+            } else {
+                console.warn(`Configuration div not found: ${connectorId}-config`);
+            }
+        }
+        
+        // Global function for testing connections
+        function testConnection(connectorType) {
+            if (typeof window.testConnector === 'function') {
+                window.testConnector(connectorType);
+            } else {
+                console.log('Testing connection for:', connectorType);
+                // Basic fallback when admin connector script isn't loaded
+                const resultDiv = document.getElementById(connectorType.replace('_', '-') + '-test-result');
+                if (resultDiv) {
+                    resultDiv.innerHTML = '<div class="alert alert-info">Connection test not available on this page</div>';
+                }
+            }
+        }
+        
         // Initialize theme and icons on page load
         document.addEventListener('DOMContentLoaded', function() {
             // Set theme
@@ -582,6 +606,22 @@
                 // Update theme icon after feather is loaded
                 updateThemeIcon(savedTheme);
             }
+            
+            // Auto-hide alerts after 5 seconds
+            setTimeout(function() {
+                const alerts = document.querySelectorAll('.alert:not(.alert-permanent)');
+                alerts.forEach(alert => {
+                    if (alert.classList.contains('alert-dismissible')) {
+                        alert.style.transition = 'opacity 0.5s';
+                        alert.style.opacity = '0';
+                        setTimeout(() => {
+                            if (alert.parentNode) {
+                                alert.remove();
+                            }
+                        }, 500);
+                    }
+                });
+            }, 5000);
         });
     </script>
     

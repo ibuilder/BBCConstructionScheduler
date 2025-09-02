@@ -308,14 +308,10 @@
 
 {% block extra_js %}
 <script>
-// Toggle configuration forms
-function toggleConfig(connectorId) {
-    const configDiv = document.getElementById(connectorId + '-config');
-    configDiv.style.display = configDiv.style.display === 'none' ? 'block' : 'none';
-}
+// Toggle configuration forms - now available globally from base.html
 
-// Test connector connection
-async function testConnection(connectorType) {
+// Test connector connection - enhanced version
+window.testConnector = async function(connectorType) {
     const resultDiv = document.getElementById(connectorType.replace('_', '-') + '-test-result');
     resultDiv.innerHTML = '<div class="spinner-border spinner-border-sm" role="status"></div> Testing connection...';
     
