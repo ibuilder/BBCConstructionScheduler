@@ -22,8 +22,25 @@ def create_app():
     # Create Flask app
     app = Flask(__name__)
     
-    # Configuration
-    app.secret_key = os.environ.get("SESSION_SECRET")
+    # Load configuration based on environment
+    try:
+        from production_config import get_config, validate_production_environment, setup_production_logging, setup_health_check
+        config_class = get_config()
+        app.config.from_object(config_class)
+        
+        # Validate production environment if needed
+        if os.environ.get('FLASK_ENV') == 'production':
+            validate_production_environment()
+            setup_production_logging(app)
+        
+        setup_health_check(app)
+        
+    except ImportError:
+        # Fallback configuration
+        app.secret_key = os.environ.get("SESSION_SECRET")
+        app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
+        app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+        
     app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
     
     # Security configuration
@@ -53,7 +70,7 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
-    login_manager.login_view = 'login'
+    login_manager.login_view = 'login'  # type: ignore
     login_manager.login_message = 'Please log in to access this page.'
     
     # Setup security headers and middleware
@@ -101,7 +118,7 @@ def create_app():
             logging.error(f"Database initialization error: {e}")
             
     # Store the init function on the app for later use
-    app.init_db = init_db
+    setattr(app, 'init_db', init_db)
     
     # Import routes modularly for better performance
     try:

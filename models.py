@@ -49,9 +49,9 @@ class User(UserMixin, db.Model):
         return check_password_hash(self.password_hash, password)
     
     @property
-    def is_active(self):
+    def is_active(self) -> bool:
         """Override UserMixin's is_active property."""
-        return self._is_active
+        return bool(self._is_active)
     
     @is_active.setter
     def is_active(self, value):

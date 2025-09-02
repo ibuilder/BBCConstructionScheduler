@@ -21,7 +21,7 @@ class SecureTextAreaWidget(TextArea):
 
 class SecureTextAreaField(TextAreaField):
     """Text area field with automatic HTML sanitization."""
-    widget = SecureTextAreaWidget()
+    widget = SecureTextAreaWidget()  # type: ignore
 
 
 class PasswordComplexityValidator:

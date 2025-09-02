@@ -8,10 +8,29 @@ from datetime import datetime
 import json
 import os
 
+try:
+    from security import rate_limit, validate_input, sanitize_html_input, log_security_event
+except ImportError:
+    # Fallback if security module not available
+    def rate_limit(*args, **kwargs):
+        def decorator(f):
+            return f
+        return decorator
+    
+    def validate_input(data, rules):
+        return True, []
+    
+    def sanitize_html_input(text):
+        return text
+    
+    def log_security_event(event_type, details, user_id=None, ip_address=None):
+        pass
+
 api_bp = Blueprint('api', __name__, url_prefix='/api')
 
 @api_bp.route('/tasks/<int:task_id>/update-status', methods=['POST'])
 @login_required
+@rate_limit(max_requests=30, window=60)  # 30 requests per minute
 def update_task_status(task_id):
     from models import Project, Task
     from flask import current_app
@@ -47,6 +66,7 @@ def update_task_status(task_id):
 
 @api_bp.route('/tasks/<int:task_id>', methods=['PUT'])
 @login_required
+@rate_limit(max_requests=20, window=60)  # 20 requests per minute
 def update_task_details(task_id):
     """Update task details via unified editor"""
     from models import Project, Task
@@ -123,6 +143,7 @@ def update_task_details(task_id):
 
 @api_bp.route('/tasks/<int:task_id>/constraints', methods=['GET'])
 @login_required
+@rate_limit(max_requests=60, window=60)  # 60 requests per minute
 def get_task_constraints(task_id):
     """Get constraints for a task"""
     from models import Project, Task
@@ -146,6 +167,7 @@ def get_task_constraints(task_id):
 
 @api_bp.route('/tasks/<int:task_id>/constraints', methods=['POST'])
 @login_required
+@rate_limit(max_requests=10, window=60)  # 10 requests per minute
 def add_task_constraint(task_id):
     """Add a constraint to a task"""
     from models import Project, Task
@@ -181,6 +203,7 @@ def add_task_constraint(task_id):
 
 @api_bp.route('/users', methods=['GET'])
 @login_required
+@rate_limit(max_requests=30, window=60)  # 30 requests per minute
 def get_users():
     """Get users for assignment dropdowns"""
     from models import User
@@ -201,6 +224,7 @@ def get_users():
 
 @api_bp.route('/pull-planning/<int:task_id>/update', methods=['POST'])
 @login_required
+@rate_limit(max_requests=20, window=60)  # 20 requests per minute
 def update_pull_planning(task_id):
     from models import Project, Task
     from flask import current_app
