@@ -119,6 +119,7 @@ def register_blueprints_lazy(app):
     from blueprints.enhanced_import_export import enhanced_import_export_bp
     from blueprints.enhanced_api import enhanced_api_bp
     from blueprints.api_docs import api_docs_bp
+    from blueprints.predictive_scheduling import predictive_bp
     
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -134,3 +135,4 @@ def register_blueprints_lazy(app):
     app.register_blueprint(enhanced_import_export_bp)
     app.register_blueprint(enhanced_api_bp)
     app.register_blueprint(api_docs_bp)
+    app.register_blueprint(predictive_bp)

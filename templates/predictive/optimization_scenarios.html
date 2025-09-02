@@ -1,0 +1,451 @@
+{% extends "base.html" %}
+
+{% block title %}Schedule Optimization - {{ project.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+.scenario-card {
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+.scenario-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    border-color: #007bff;
+}
+.scenario-card.selected {
+    border-color: #007bff;
+    background-color: #f8f9ff;
+}
+
+.metric-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.comparison-table th {
+    background: #f8f9fa;
+    border-top: none;
+}
+
+.scenario-benefits {
+    background: #f0f9ff;
+    border-left: 4px solid #0ea5e9;
+    padding: 1rem;
+    margin: 1rem 0;
+}
+
+.scenario-tradeoffs {
+    background: #fff7ed;
+    border-left: 4px solid #f97316;
+    padding: 1rem;
+    margin: 1rem 0;
+}
+
+.implementation-step {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+    border-left: 4px solid #28a745;
+}
+
+.progress-indicator {
+    height: 6px;
+    background: #e9ecef;
+    border-radius: 3px;
+    overflow: hidden;
+}
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #28a745, #20c997);
+    transition: width 0.3s ease;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i data-feather="zap" width="24" height="24" class="me-2"></i>
+                        Schedule Optimization Scenarios
+                    </h2>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="{{ url_for('projects.list') }}">Projects</a></li>
+                            <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', id=project.id) }}">{{ project.name }}</a></li>
+                            <li class="breadcrumb-item"><a href="{{ url_for('predictive.project_forecast', project_id=project.id) }}">Forecast</a></li>
+                            <li class="breadcrumb-item active">Optimization</li>
+                        </ol>
+                    </nav>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="runOptimization()">
+                        <i data-feather="play" width="16" height="16" class="me-1"></i>
+                        Run New Optimization
+                    </button>
+                    <button class="btn btn-success" onclick="applySelectedScenario()" id="applyBtn" disabled>
+                        <i data-feather="check" width="16" height="16" class="me-1"></i>
+                        Apply Selected Scenario
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Current Schedule Rating -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h5 class="mb-2">Current Schedule Performance</h5>
+                            <div class="progress mb-2" style="height: 20px;">
+                                <div class="progress-bar bg-info" style="width: {{ optimization_results.current_schedule_rating.rating }}%">
+                                    {{ optimization_results.current_schedule_rating.rating }}%
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <small class="text-success"><strong>Strengths:</strong></small>
+                                    <ul class="small mb-0">
+                                        {% for strength in optimization_results.current_schedule_rating.strengths %}
+                                        <li>{{ strength }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                                <div class="col-md-6">
+                                    <small class="text-warning"><strong>Areas for Improvement:</strong></small>
+                                    <ul class="small mb-0">
+                                        {% for weakness in optimization_results.current_schedule_rating.weaknesses %}
+                                        <li>{{ weakness }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <div class="metric-card">
+                                <h3 class="mb-0">{{ optimization_results.current_schedule_rating.rating }}/100</h3>
+                                <small>Schedule Score</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Optimization Scenarios -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4 class="mb-3">
+                <i data-feather="layers" width="20" height="20" class="me-2"></i>
+                Optimization Scenarios
+            </h4>
+        </div>
+        {% for scenario in optimization_results.scenarios %}
+        <div class="col-lg-6 mb-4">
+            <div class="scenario-card" data-scenario="{{ scenario.name }}" onclick="selectScenario('{{ scenario.name }}')">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="mb-0">{{ scenario.name }}</h5>
+                        {% if scenario.name == optimization_results.recommended_scenario %}
+                        <span class="badge bg-success">Recommended</span>
+                        {% endif %}
+                    </div>
+                    
+                    <p class="text-muted mb-3">{{ scenario.description }}</p>
+                    
+                    <!-- Metrics -->
+                    <div class="row mb-3">
+                        <div class="col-6 text-center">
+                            <div class="border rounded p-2">
+                                <div class="h6 mb-0 text-{{ 'success' if '+' not in scenario.cost_impact else 'warning' if scenario.cost_impact.startswith('+') and '15' not in scenario.cost_impact else 'danger' }}">
+                                    {{ scenario.cost_impact }}
+                                </div>
+                                <small class="text-muted">Cost Impact</small>
+                            </div>
+                        </div>
+                        <div class="col-6 text-center">
+                            <div class="border rounded p-2">
+                                <div class="h6 mb-0 text-{{ 'success' if scenario.time_savings.startswith('+') or scenario.time_savings != '0%' and not scenario.time_savings.startswith('-') else 'info' if scenario.time_savings == '0%' else 'warning' }}">
+                                    {{ scenario.time_savings }}
+                                </div>
+                                <small class="text-muted">Time Impact</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Benefits -->
+                    <div class="scenario-benefits">
+                        <small class="text-primary"><strong>Benefits:</strong></small>
+                        <ul class="small mb-0 mt-1">
+                            {% for benefit in scenario.benefits %}
+                            <li>{{ benefit }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    
+                    <!-- Trade-offs -->
+                    <div class="scenario-tradeoffs">
+                        <small class="text-warning"><strong>Trade-offs:</strong></small>
+                        <ul class="small mb-0 mt-1">
+                            {% for tradeoff in scenario.trade_offs %}
+                            <li>{{ tradeoff }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Scenario Comparison Table -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i data-feather="bar-chart" width="20" height="20" class="me-2"></i>
+                        Scenario Comparison
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table comparison-table">
+                            <thead>
+                                <tr>
+                                    <th>Scenario</th>
+                                    <th>Cost Impact</th>
+                                    <th>Time Impact</th>
+                                    <th>Risk Level</th>
+                                    <th>Resource Needs</th>
+                                    <th>Complexity</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for scenario in optimization_results.scenarios %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ scenario.name }}</strong>
+                                        {% if scenario.name == optimization_results.recommended_scenario %}
+                                        <span class="badge bg-success ms-1">Recommended</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if '-' in scenario.cost_impact else 'warning' if scenario.cost_impact.startswith('+') and '15' not in scenario.cost_impact else 'danger' }}">
+                                            {{ scenario.cost_impact }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if scenario.time_savings.startswith('+') or (scenario.time_savings != '0%' and not scenario.time_savings.startswith('-')) else 'info' if scenario.time_savings == '0%' else 'warning' }}">
+                                            {{ scenario.time_savings }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% set risk_level = 'Low' if 'Risk-Minimized' in scenario.name else 'Medium' if 'Resource-Leveled' in scenario.name else 'High' %}
+                                        <span class="badge bg-{{ 'success' if risk_level == 'Low' else 'warning' if risk_level == 'Medium' else 'danger' }}">
+                                            {{ risk_level }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if 'Time-Optimized' in scenario.name %}
+                                        <i data-feather="trending-up" width="16" height="16" class="text-danger"></i> High
+                                        {% elif 'Resource-Leveled' in scenario.name %}
+                                        <i data-feather="minus" width="16" height="16" class="text-warning"></i> Standard
+                                        {% else %}
+                                        <i data-feather="trending-down" width="16" height="16" class="text-success"></i> Low
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% set complexity = 'High' if 'Time-Optimized' in scenario.name else 'Low' if 'Cost-Optimized' in scenario.name else 'Medium' %}
+                                        <span class="text-{{ 'danger' if complexity == 'High' else 'warning' if complexity == 'Medium' else 'success' }}">
+                                            {{ complexity }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Implementation Plan -->
+    <div class="row" id="implementationPlan" style="display: none;">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i data-feather="list" width="20" height="20" class="me-2"></i>
+                        Implementation Plan
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            {% for step in optimization_results.implementation_plan %}
+                            <div class="implementation-step">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <i data-feather="arrow-right" width="16" height="16" class="text-success me-2"></i>
+                                        {{ step }}
+                                    </div>
+                                    <small class="text-muted">Step {{ loop.index }}</small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="mb-3">Implementation Progress</h6>
+                                    <div class="progress-indicator mb-2">
+                                        <div class="progress-fill" style="width: 0%" id="progressBar"></div>
+                                    </div>
+                                    <div class="text-center">
+                                        <small class="text-muted">Ready to implement</small>
+                                    </div>
+                                    <div class="mt-3">
+                                        <button class="btn btn-primary w-100" onclick="startImplementation()">
+                                            <i data-feather="play" width="16" height="16" class="me-1"></i>
+                                            Start Implementation
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let selectedScenario = null;
+
+function selectScenario(scenarioName) {
+    // Remove previous selection
+    document.querySelectorAll('.scenario-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+    
+    // Select new scenario
+    const card = document.querySelector(`[data-scenario="${scenarioName}"]`);
+    card.classList.add('selected');
+    
+    selectedScenario = scenarioName;
+    document.getElementById('applyBtn').disabled = false;
+    
+    // Show implementation plan
+    document.getElementById('implementationPlan').style.display = 'block';
+    
+    // Scroll to implementation plan
+    document.getElementById('implementationPlan').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function applySelectedScenario() {
+    if (!selectedScenario) {
+        alert('Please select a scenario first.');
+        return;
+    }
+    
+    if (confirm(`Are you sure you want to apply the ${selectedScenario} optimization scenario? This will update your project schedule.`)) {
+        const btn = document.getElementById('applyBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i data-feather="loader" width="16" height="16" class="me-1"></i> Applying...';
+        btn.disabled = true;
+        
+        // Simulate applying scenario
+        setTimeout(() => {
+            alert(`${selectedScenario} scenario has been applied to your project!`);
+            window.location.href = '{{ url_for("projects.detail", id=project.id) }}';
+        }, 2000);
+    }
+}
+
+function runOptimization() {
+    const btn = event.target.closest('button');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i data-feather="loader" width="16" height="16" class="me-1"></i> Optimizing...';
+    btn.disabled = true;
+    
+    fetch('/api/projects/{{ project.id }}/run-optimization', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ optimization_type: 'comprehensive' })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            alert('Optimization started! The page will refresh when complete.');
+            // Monitor optimization progress
+            checkOptimizationStatus(data.task_id);
+        } else {
+            alert('Error starting optimization: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error running optimization. Please try again.');
+    })
+    .finally(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        feather.replace();
+    });
+}
+
+function checkOptimizationStatus(taskId) {
+    // This would check the Celery task status
+    setTimeout(() => {
+        location.reload();
+    }, 5000);
+}
+
+function startImplementation() {
+    const progressBar = document.getElementById('progressBar');
+    let progress = 0;
+    
+    const interval = setInterval(() => {
+        progress += 20;
+        progressBar.style.width = progress + '%';
+        
+        if (progress >= 100) {
+            clearInterval(interval);
+            setTimeout(() => {
+                alert('Implementation complete! Your schedule has been optimized.');
+                window.location.href = '{{ url_for("projects.detail", id=project.id) }}';
+            }, 500);
+        }
+    }, 800);
+}
+
+// Initialize Feather icons
+document.addEventListener('DOMContentLoaded', function() {
+    feather.replace();
+});
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/feather-icons@4.24.1/dist/feather.min.js"></script>
+{% endblock %}

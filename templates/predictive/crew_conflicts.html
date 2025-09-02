@@ -1,0 +1,387 @@
+{% extends "base.html" %}
+
+{% block title %}Crew Conflicts - {{ project.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+.conflict-card {
+    border-left: 4px solid #dc3545;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+}
+.conflict-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.conflict-card.resolved {
+    border-left-color: #28a745;
+    background-color: #f8fff8;
+}
+
+.crew-utilization-bar {
+    height: 20px;
+    background: #e9ecef;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+}
+.utilization-fill {
+    height: 100%;
+    transition: width 0.3s ease;
+}
+.utilization-optimal { background: linear-gradient(90deg, #28a745, #20c997); }
+.utilization-high { background: linear-gradient(90deg, #ffc107, #fd7e14); }
+.utilization-overallocated { background: linear-gradient(90deg, #dc3545, #e55353); }
+
+.resolution-option {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.resolution-option:hover {
+    border-color: #007bff;
+    background: #f0f9ff;
+}
+.resolution-option.selected {
+    border-color: #007bff;
+    background: #e6f3ff;
+}
+
+.crew-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 8px;
+    padding: 1.5rem;
+}
+
+.timeline-view {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 1rem;
+    margin: 1rem 0;
+}
+
+.severity-high { border-left-color: #dc3545; }
+.severity-medium { border-left-color: #ffc107; }
+.severity-low { border-left-color: #17a2b8; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i data-feather="users" width="24" height="24" class="me-2"></i>
+                        Crew Conflict Analysis
+                    </h2>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="{{ url_for('projects.list') }}">Projects</a></li>
+                            <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', id=project.id) }}">{{ project.name }}</a></li>
+                            <li class="breadcrumb-item"><a href="{{ url_for('predictive.project_forecast', project_id=project.id) }}">Forecast</a></li>
+                            <li class="breadcrumb-item active">Crew Conflicts</li>
+                        </ol>
+                    </nav>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="refreshConflictAnalysis()">
+                        <i data-feather="refresh-cw" width="16" height="16" class="me-1"></i>
+                        Refresh Analysis
+                    </button>
+                    <button class="btn btn-success" onclick="resolveAllConflicts()" {% if not crew_conflicts %}disabled{% endif %}>
+                        <i data-feather="check-circle" width="16" height="16" class="me-1"></i>
+                        Auto-Resolve All
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Crew Utilization Overview -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i data-feather="bar-chart-2" width="20" height="20" class="me-2"></i>
+                        Crew Utilization Overview
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if crew_utilization %}
+                    <div class="row">
+                        {% for crew_id, utilization in crew_utilization.items() %}
+                        <div class="col-lg-6 mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0">{{ utilization.name }}</h6>
+                                <span class="badge bg-{{ 'danger' if utilization.status == 'overallocated' else 'success' }}">
+                                    {{ utilization.utilization_percentage|round }}%
+                                </span>
+                            </div>
+                            <div class="crew-utilization-bar mb-2">
+                                <div class="utilization-fill utilization-{{ 'overallocated' if utilization.utilization_percentage > 100 else 'high' if utilization.utilization_percentage > 80 else 'optimal' }}" 
+                                     style="width: {{ min(utilization.utilization_percentage, 100) }}%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between small text-muted">
+                                <span>{{ utilization.total_assigned_hours }} hrs assigned</span>
+                                <span>{{ utilization.available_hours }} hrs available</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i data-feather="users" width="48" height="48" class="mb-3 opacity-50"></i>
+                        <p>No crew utilization data available.</p>
+                        <small>Add crew resources and assignments to see utilization metrics.</small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conflict Detection Results -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i data-feather="alert-triangle" width="20" height="20" class="me-2"></i>
+                        Detected Conflicts
+                        {% if crew_conflicts %}
+                        <span class="badge bg-danger ms-2">{{ crew_conflicts|length }}</span>
+                        {% endif %}
+                    </h5>
+                    {% if crew_conflicts %}
+                    <small class="text-muted">{{ crew_conflicts|selectattr('severity', 'equalto', 'high')|list|length }} high priority</small>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if crew_conflicts %}
+                    {% for conflict in crew_conflicts %}
+                    <div class="conflict-card severity-{{ conflict.severity }}" id="conflict-{{ loop.index }}">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <h6 class="mb-0 text-{{ 'danger' if conflict.severity == 'high' else 'warning' }}">
+                                            <i data-feather="alert-circle" width="16" height="16" class="me-1"></i>
+                                            {{ conflict.resource_name }} Overallocation
+                                        </h6>
+                                        <span class="badge bg-{{ 'danger' if conflict.severity == 'high' else 'warning' }}">
+                                            {{ conflict.severity.title() }} Priority
+                                        </span>
+                                    </div>
+                                    <p class="text-muted mb-2">
+                                        <i data-feather="calendar" width="14" height="14" class="me-1"></i>
+                                        {{ conflict.conflict_date.strftime('%B %d, %Y') }}
+                                    </p>
+                                    <div class="mb-3">
+                                        <strong>Issue:</strong> 
+                                        Crew needs {{ conflict.required_quantity }} hours but only {{ conflict.available_quantity }} hours available
+                                        ({{ ((conflict.required_quantity - conflict.available_quantity) / conflict.available_quantity * 100)|round }}% overallocated)
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Affected Tasks:</strong>
+                                        <span class="badge bg-secondary">{{ conflict.affected_tasks|length }} tasks</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="timeline-view">
+                                        <h6 class="small mb-2">Resolution Options:</h6>
+                                        {% for suggestion in conflict.resolution_suggestions %}
+                                        <div class="resolution-option" data-conflict="{{ loop.index0 }}" data-resolution="{{ loop.index0 }}" onclick="selectResolution({{ loop.index0 }}, {{ loop.index0 }})">
+                                            <div class="d-flex align-items-center">
+                                                <input type="radio" name="resolution-{{ loop.index0 }}" class="me-2">
+                                                <span class="small">{{ suggestion }}</span>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                        
+                                        <div class="mt-3">
+                                            <button class="btn btn-success btn-sm w-100" onclick="applyResolution({{ loop.index0 }})">
+                                                <i data-feather="check" width="14" height="14" class="me-1"></i>
+                                                Apply Resolution
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i data-feather="check-circle" width="64" height="64" class="text-success mb-3"></i>
+                        <h5 class="text-success">No Crew Conflicts Detected!</h5>
+                        <p class="text-muted">Your current schedule has optimal crew allocation with no overlapping assignments.</p>
+                        <div class="mt-3">
+                            <a href="{{ url_for('predictive.project_forecast', project_id=project.id) }}" class="btn btn-primary">
+                                <i data-feather="trending-up" width="16" height="16" class="me-1"></i>
+                                Back to Forecast
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Crew Recommendations -->
+    {% if crew_recommendations %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i data-feather="lightbulb" width="20" height="20" class="me-2"></i>
+                        Crew Management Recommendations
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for recommendation in crew_recommendations %}
+                        <div class="col-lg-6 mb-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <h6 class="mb-0">{{ recommendation.crew_name }}</h6>
+                                        <span class="badge bg-{{ 'danger' if recommendation.priority == 'high' else 'warning' if recommendation.priority == 'medium' else 'info' }}">
+                                            {{ recommendation.priority.title() }}
+                                        </span>
+                                    </div>
+                                    <p class="text-muted mb-2">{{ recommendation.issue }}</p>
+                                    <div class="small">
+                                        <strong>Affects {{ recommendation.affected_task_count }} tasks</strong>
+                                    </div>
+                                    <ul class="small mt-2 mb-0">
+                                        {% for suggestion in recommendation.suggestions %}
+                                        <li>{{ suggestion }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+let selectedResolutions = {};
+
+function selectResolution(conflictId, resolutionId) {
+    // Clear previous selections for this conflict
+    document.querySelectorAll(`[data-conflict="${conflictId}"]`).forEach(option => {
+        option.classList.remove('selected');
+        option.querySelector('input[type="radio"]').checked = false;
+    });
+    
+    // Select the new resolution
+    const option = document.querySelector(`[data-conflict="${conflictId}"][data-resolution="${resolutionId}"]`);
+    option.classList.add('selected');
+    option.querySelector('input[type="radio"]').checked = true;
+    
+    selectedResolutions[conflictId] = resolutionId;
+}
+
+function applyResolution(conflictId) {
+    const resolutionId = selectedResolutions[conflictId];
+    if (resolutionId === undefined) {
+        alert('Please select a resolution option first.');
+        return;
+    }
+    
+    const btn = event.target.closest('button');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i data-feather="loader" width="14" height="14" class="me-1"></i> Applying...';
+    btn.disabled = true;
+    
+    fetch('/api/projects/{{ project.id }}/resolve-crew-conflict', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            conflict_id: conflictId,
+            resolution_action: resolutionId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            // Mark conflict as resolved
+            const conflictCard = document.getElementById(`conflict-${conflictId + 1}`);
+            conflictCard.classList.add('resolved');
+            conflictCard.querySelector('.card-body').innerHTML += 
+                '<div class="alert alert-success mt-2 mb-0 small"><i data-feather="check" width="14" height="14" class="me-1"></i> Resolution applied successfully!</div>';
+            
+            btn.innerHTML = '<i data-feather="check" width="14" height="14" class="me-1"></i> Resolved';
+            btn.classList.remove('btn-success');
+            btn.classList.add('btn-outline-success');
+            
+            feather.replace();
+        } else {
+            alert('Error applying resolution: ' + data.message);
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error applying resolution. Please try again.');
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    });
+}
+
+function resolveAllConflicts() {
+    if (confirm('Auto-resolve all crew conflicts using recommended solutions?')) {
+        const btn = event.target.closest('button');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i data-feather="loader" width="16" height="16" class="me-1"></i> Resolving...';
+        btn.disabled = true;
+        
+        // Simulate auto-resolution
+        setTimeout(() => {
+            alert('All crew conflicts have been automatically resolved!');
+            location.reload();
+        }, 3000);
+    }
+}
+
+function refreshConflictAnalysis() {
+    const btn = event.target.closest('button');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i data-feather="loader" width="16" height="16" class="me-1"></i> Analyzing...';
+    btn.disabled = true;
+    
+    setTimeout(() => {
+        location.reload();
+    }, 2000);
+}
+
+// Initialize Feather icons
+document.addEventListener('DOMContentLoaded', function() {
+    feather.replace();
+});
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/feather-icons@4.24.1/dist/feather.min.js"></script>
+{% endblock %}

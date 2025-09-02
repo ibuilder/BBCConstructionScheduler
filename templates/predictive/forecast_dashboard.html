@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+
+{% block title %}Schedule Forecast - {{ project.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+.forecast-card {
+    border-left: 4px solid #007bff;
+    transition: all 0.3s ease;
+}
+.forecast-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.risk-indicator {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+.risk-low { background-color: #28a745; }
+.risk-medium { background-color: #ffc107; }
+.risk-high { background-color: #dc3545; }
+
+.confidence-bar {
+    background: linear-gradient(90deg, #dc3545 0%, #ffc107 50%, #28a745 100%);
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+}
+.confidence-fill {
+    background: #fff;
+    height: 100%;
+    border-radius: 3px;
+}
+
+.alert-card {
+    border-left: 4px solid;
+    margin-bottom: 1rem;
+}
+.alert-card.severity-high { border-left-color: #dc3545; }
+.alert-card.severity-medium { border-left-color: #ffc107; }
+.alert-card.severity-low { border-left-color: #17a2b8; }
+
+.crew-conflict {
+    background: #fff5f5;
+    border: 1px solid #fed7d7;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+.optimization-metric {
+    text-align: center;
+    padding: 1rem;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+
+.prediction-timeline {
+    position: relative;
+    padding: 2rem 0;
+}
+.timeline-item {
+    position: relative;
+    padding-left: 2rem;
+    margin-bottom: 1rem;
+}
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #007bff;
+}
+.timeline-item.risk-high::before { background: #dc3545; }
+.timeline-item.risk-medium::before { background: #ffc107; }
+.timeline-item.risk-low::before { background: #28a745; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i data-feather="trending-up" width="24" height="24" class="me-2"></i>
+                        Schedule Forecast
+                    </h2>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="{{ url_for('projects.list') }}">Projects</a></li>
+                            <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', id=project.id) }}">{{ project.name }}</a></li>
+                            <li class="breadcrumb-item active">Forecast</li>
+                        </ol>
+                    </nav>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="refreshForecast()">
+                        <i data-feather="refresh-cw" width="16" height="16" class="me-1"></i>
+                        Refresh Forecast
+                    </button>
+                    <a href="{{ url_for('predictive.optimization_scenarios', project_id=project.id) }}" class="btn btn-outline-primary">
+                        <i data-feather="zap" width="16" height="16" class="me-1"></i>
+                        Optimize Schedule
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Project Overview Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card forecast-card">
+                <div class="card-body text-center">
+                    <div class="mb-2">
+                        <i data-feather="calendar" width="24" height="24" class="text-primary"></i>
+                    </div>
+                    <h4 class="mb-1">{{ forecast_results.project_completion.predicted_completion.strftime('%B %d') }}</h4>
+                    <small class="text-muted">Predicted Completion</small>
+                    <div class="mt-2">
+                        <span class="risk-indicator risk-{{ forecast_results.project_completion.risk_level }}"></span>
+                        <small>{{ forecast_results.project_completion.confidence|round }}% Confidence</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card forecast-card">
+                <div class="card-body text-center">
+                    <div class="mb-2">
+                        <i data-feather="alert-triangle" width="24" height="24" class="text-warning"></i>
+                    </div>
+                    <h4 class="mb-1 text-warning">{{ forecast_results.task_forecasts|selectattr('delay_probability', 'gt', 0.5)|list|length }}</h4>
+                    <small class="text-muted">High-Risk Tasks</small>
+                    <div class="mt-2">
+                        <small class="text-muted">{{ (forecast_results.risk_analysis.overall_risk_score * 100)|round }}% Overall Risk</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card forecast-card">
+                <div class="card-body text-center">
+                    <div class="mb-2">
+                        <i data-feather="users" width="24" height="24" class="text-danger"></i>
+                    </div>
+                    <h4 class="mb-1 text-danger">{{ crew_conflicts|length }}</h4>
+                    <small class="text-muted">Crew Conflicts</small>
+                    {% if crew_conflicts %}
+                    <div class="mt-2">
+                        <a href="{{ url_for('predictive.crew_conflict_analysis', project_id=project.id) }}" class="btn btn-sm btn-outline-danger">
+                            Resolve Conflicts
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card forecast-card">
+                <div class="card-body text-center">
+                    <div class="mb-2">
+                        <i data-feather="bell" width="24" height="24" class="text-info"></i>
+                    </div>
+                    <h4 class="mb-1 text-info">{{ alerts|length }}</h4>
+                    <small class="text-muted">Active Alerts</small>
+                    <div class="mt-2">
+                        <small class="text-muted">{{ alerts|selectattr('severity', 'equalto', 'high')|list|length }} High Priority</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts Section -->
+    {% if alerts %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i data-feather="alert-circle" width="20" height="20" class="me-2"></i>
+                        Proactive Alerts
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% for alert in alerts[:5] %}
+                    <div class="alert-card severity-{{ alert.severity }}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ alert.title }}</h6>
+                                    <p class="mb-2 text-muted">{{ alert.message }}</p>
+                                    <div class="mb-0">
+                                        <strong class="small">Suggested Actions:</strong>
+                                        <ul class="small mt-1 mb-0">
+                                            {% for action in alert.suggested_actions %}
+                                            <li>{{ action }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <small class="text-muted">{{ alert.impact_date.strftime('%m/%d') }}</small>
+                                    <br>
+                                    <span class="badge bg-{{ 'danger' if alert.severity == 'high' else 'warning' if alert.severity == 'medium' else 'info' }}">
+                                        {{ alert.severity.title() }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Task Forecast Details -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i data-feather="list" width="20" height="20" class="me-2"></i>
+                        Task Forecast Analysis
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="prediction-timeline">
+                        {% for forecast in forecast_results.task_forecasts|sort(attribute='delay_probability', reverse=true) %}
+                        <div class="timeline-item risk-{{ 'high' if forecast.delay_probability > 0.6 else 'medium' if forecast.delay_probability > 0.3 else 'low' }}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-1">
+                                    <h6 class="mb-1">{{ forecast.task_name }}</h6>
+                                    <p class="mb-1 text-muted small">
+                                        Predicted completion: {{ forecast.predicted_completion.strftime('%B %d, %Y') }}
+                                    </p>
+                                    <div class="mb-2">
+                                        <div class="confidence-bar">
+                                            <div class="confidence-fill" style="width: {{ 100 - forecast.confidence_score }}%"></div>
+                                        </div>
+                                        <small class="text-muted">{{ forecast.confidence_score|round }}% confidence</small>
+                                    </div>
+                                    {% if forecast.risk_factors %}
+                                    <div class="mb-2">
+                                        <strong class="small text-danger">Risk Factors:</strong>
+                                        <ul class="small mb-1">
+                                            {% for risk in forecast.risk_factors %}
+                                            <li>{{ risk }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                    {% endif %}
+                                    {% if forecast.recommendations %}
+                                    <div>
+                                        <strong class="small text-success">Recommendations:</strong>
+                                        <ul class="small mb-0">
+                                            {% for rec in forecast.recommendations %}
+                                            <li>{{ rec }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-{{ 'danger' if forecast.delay_probability > 0.6 else 'warning' if forecast.delay_probability > 0.3 else 'success' }}">
+                                        {{ (forecast.delay_probability * 100)|round }}% Delay Risk
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Risk Analysis Summary -->
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0">Risk Analysis Summary</h6>
+                </div>
+                <div class="card-body">
+                    <div class="optimization-metric">
+                        <h4 class="text-{{ 'danger' if forecast_results.risk_analysis.overall_risk_score > 0.6 else 'warning' if forecast_results.risk_analysis.overall_risk_score > 0.3 else 'success' }}">
+                            {{ (forecast_results.risk_analysis.overall_risk_score * 100)|round }}%
+                        </h4>
+                        <small class="text-muted">Overall Risk Score</small>
+                    </div>
+                    
+                    <h6 class="mt-3">Top Risk Factors:</h6>
+                    {% for risk, count in forecast_results.risk_analysis.top_risk_factors %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <small>{{ risk }}</small>
+                        <span class="badge bg-secondary">{{ count }} tasks</span>
+                    </div>
+                    {% endfor %}
+                    
+                    {% if forecast_results.risk_analysis.mitigation_priority %}
+                    <h6 class="mt-3">Priority Tasks:</h6>
+                    {% for task_name in forecast_results.risk_analysis.mitigation_priority %}
+                    <div class="small mb-1">
+                        <i data-feather="alert-triangle" width="12" height="12" class="text-warning me-1"></i>
+                        {{ task_name }}
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Optimization Opportunities -->
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0">Optimization Opportunities</h6>
+                </div>
+                <div class="card-body">
+                    {% for opportunity in forecast_results.optimization_opportunities %}
+                    <div class="d-flex align-items-center mb-2">
+                        <i data-feather="lightbulb" width="16" height="16" class="text-info me-2"></i>
+                        <small>{{ opportunity }}</small>
+                    </div>
+                    {% endfor %}
+                    
+                    <div class="mt-3">
+                        <a href="{{ url_for('predictive.optimization_scenarios', project_id=project.id) }}" class="btn btn-primary btn-sm w-100">
+                            <i data-feather="zap" width="16" height="16" class="me-1"></i>
+                            Run Optimization
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function refreshForecast() {
+    const btn = event.target.closest('button');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i data-feather="loader" width="16" height="16" class="me-1"></i> Refreshing...';
+    btn.disabled = true;
+    
+    fetch(`/api/projects/{{ project.id }}/forecast-data`)
+        .then(response => response.json())
+        .then(data => {
+            // Update forecast data on page
+            console.log('Forecast updated:', data);
+            location.reload(); // Simple reload for now
+        })
+        .catch(error => {
+            console.error('Error refreshing forecast:', error);
+            alert('Error refreshing forecast. Please try again.');
+        })
+        .finally(() => {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            feather.replace();
+        });
+}
+
+// Initialize Feather icons
+document.addEventListener('DOMContentLoaded', function() {
+    feather.replace();
+});
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/feather-icons@4.24.1/dist/feather.min.js"></script>
+{% endblock %}
