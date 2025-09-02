@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }} - Detailed Report{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i data-feather="bar-chart-2"></i> Project Report</h2>
+        <p class="text-muted">{{ project.name }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('projects.detail', id=project.id) }}" class="btn btn-outline-primary">
+            <i data-feather="arrow-left"></i> Back to Project
+        </a>
+        <button class="btn btn-primary" onclick="window.print()">
+            <i data-feather="printer"></i> Print Report
+        </button>
+    </div>
+</div>
+
+<!-- Project Health Overview -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="heart"></i> Project Health Overview</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <div class="h1 {% if health_metrics.health_score >= 80 %}text-success{% elif health_metrics.health_score >= 60 %}text-warning{% else %}text-danger{% endif %}">
+                                {{ health_metrics.health_score }}%
+                            </div>
+                            <p class="text-muted">Overall Health Score</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <div class="h2 text-info">{{ health_metrics.completion_percentage }}%</div>
+                            <p class="text-muted">Project Completion</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <div class="h2 {% if health_metrics.budget_variance > 10 %}text-danger{% elif health_metrics.budget_variance > 0 %}text-warning{% else %}text-success{% endif %}">
+                                {{ health_metrics.budget_variance|round(1) }}%
+                            </div>
+                            <p class="text-muted">Budget Variance</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <div class="h2 {% if health_metrics.tasks_behind > 0 %}text-danger{% else %}text-success{% endif %}">
+                                {{ health_metrics.tasks_behind }}
+                            </div>
+                            <p class="text-muted">Tasks Behind</p>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if health_metrics.critical_issues %}
+                <hr>
+                <div class="alert alert-warning">
+                    <h6><i data-feather="alert-triangle"></i> Critical Issues:</h6>
+                    <ul class="mb-0">
+                        {% for issue in health_metrics.critical_issues %}
+                        <li>{{ issue }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Task Status Distribution -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="pie-chart"></i> Task Status Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="taskStatusChart" width="400" height="200"></canvas>
+                <div class="mt-3">
+                    <div class="row text-center">
+                        <div class="col-3">
+                            <div class="text-muted small">Not Started</div>
+                            <div class="font-weight-bold">{{ task_status_counts.not_started }}</div>
+                        </div>
+                        <div class="col-3">
+                            <div class="text-muted small">In Progress</div>
+                            <div class="font-weight-bold text-primary">{{ task_status_counts.in_progress }}</div>
+                        </div>
+                        <div class="col-3">
+                            <div class="text-muted small">Completed</div>
+                            <div class="font-weight-bold text-success">{{ task_status_counts.completed }}</div>
+                        </div>
+                        <div class="col-3">
+                            <div class="text-muted small">On Hold</div>
+                            <div class="font-weight-bold text-warning">{{ task_status_counts.on_hold }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="trending-up"></i> Cost Analysis</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <div class="text-center">
+                            <div class="h4 text-primary">${{ "{:,.2f}".format(cost_metrics.budgeted_total or 0) }}</div>
+                            <p class="text-muted small">Budgeted</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-center">
+                            <div class="h4 {% if (cost_metrics.actual_total or 0) > (cost_metrics.budgeted_total or 0) %}text-danger{% else %}text-success{% endif %}">
+                                ${{ "{:,.2f}".format(cost_metrics.actual_total or 0) }}
+                            </div>
+                            <p class="text-muted small">Actual</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="progress mt-3">
+                    <div class="progress-bar {% if (cost_metrics.variance_percentage or 0) > 10 %}bg-danger{% elif (cost_metrics.variance_percentage or 0) > 0 %}bg-warning{% else %}bg-success{% endif %}" 
+                         style="width: {% if (cost_metrics.budgeted_total or 0) > 0 %}{{ ((cost_metrics.actual_total or 0) / (cost_metrics.budgeted_total or 1) * 100)|round }}{% else %}0{% endif %}%">
+                    </div>
+                </div>
+                <p class="text-center mt-2 small">
+                    <span class="{% if (cost_metrics.variance_percentage or 0) > 0 %}text-danger{% else %}text-success{% endif %}">
+                        {{ (cost_metrics.variance_percentage or 0)|round(1) }}% variance
+                    </span>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Critical Path Tasks -->
+{% if critical_path_tasks %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="zap"></i> Critical Path Tasks</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Task</th>
+                                <th>Status</th>
+                                <th>Progress</th>
+                                <th>Start Date</th>
+                                <th>End Date</th>
+                                <th>Duration</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in critical_path_tasks %}
+                            <tr class="{% if task.status == 'completed' %}table-success{% elif task.end_date < today and task.status != 'completed' %}table-danger{% endif %}">
+                                <td>
+                                    <strong>{{ task.name }}</strong>
+                                    {% if task.priority == 'high' %}
+                                    <span class="badge bg-danger ms-1">High Priority</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if task.status == 'completed' %}success{% elif task.status == 'in_progress' %}primary{% elif task.status == 'on_hold' %}warning{% else %}secondary{% endif %}">
+                                        {{ task.status|replace('_', ' ')|title }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="progress" style="width: 100px;">
+                                        <div class="progress-bar" style="width: {{ task.progress or 0 }}%">{{ task.progress or 0 }}%</div>
+                                    </div>
+                                </td>
+                                <td>{{ task.start_date.strftime('%m/%d/%Y') if task.start_date else '-' }}</td>
+                                <td>{{ task.end_date.strftime('%m/%d/%Y') if task.end_date else '-' }}</td>
+                                <td>{{ task.duration or '-' }} days</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Timeline Analysis -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="calendar"></i> Timeline Analysis</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="timelineChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Schedule Snapshots History -->
+{% if snapshots %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="camera"></i> Schedule History</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Tasks</th>
+                                <th>Completion</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for snapshot in snapshots %}
+                            <tr>
+                                <td>{{ snapshot.created_at.strftime('%m/%d/%Y %H:%M') }}</td>
+                                <td>{{ snapshot.description or 'Automatic snapshot' }}</td>
+                                <td>{{ snapshot.snapshot_data.get('total_tasks', 0) }}</td>
+                                <td>{{ snapshot.snapshot_data.get('completion_percentage', 0) }}%</td>
+                                <td>
+                                    <a href="{{ url_for('snapshots.compare', id=snapshot.id, compare_to='current') }}" 
+                                       class="btn btn-sm btn-outline-primary">Compare</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Task Status Chart
+const taskCtx = document.getElementById('taskStatusChart').getContext('2d');
+new Chart(taskCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Not Started', 'In Progress', 'Completed', 'On Hold'],
+        datasets: [{
+            data: [
+                {{ task_status_counts.not_started }},
+                {{ task_status_counts.in_progress }},
+                {{ task_status_counts.completed }},
+                {{ task_status_counts.on_hold }}
+            ],
+            backgroundColor: [
+                '#6c757d',
+                '#0d6efd',
+                '#198754',
+                '#ffc107'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Timeline Chart
+const timelineCtx = document.getElementById('timelineChart').getContext('2d');
+new Chart(timelineCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ timeline_data.labels|tojson }},
+        datasets: [{
+            label: 'Planned Progress',
+            data: {{ timeline_data.planned_progress|tojson }},
+            backgroundColor: '#0d6efd',
+            borderColor: '#0b5ed7',
+            borderWidth: 1
+        }, {
+            label: 'Actual Progress',
+            data: {{ timeline_data.actual_progress|tojson }},
+            backgroundColor: '#198754',
+            borderColor: '#146c43',
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                max: 100,
+                ticks: {
+                    callback: function(value) {
+                        return value + '%';
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Initialize Feather icons
+feather.replace();
+</script>
+{% endblock %}
