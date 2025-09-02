@@ -71,18 +71,33 @@ def create_app():
     except ImportError:
         logging.warning("Performance module not found, some optimization features disabled")
     
-    # Create tables and indexes
-    with app.app_context():
+    # Import models but don't create tables during startup
+    # Tables will be created on first database access or via migrate command
+    try:
         import models  # noqa: F401
-        db.create_all()
-        logging.info("Database tables created")
+        logging.info("Models imported successfully")
+    except Exception as e:
+        logging.error(f"Error importing models: {e}")
         
-        # Create performance indexes
+    # Add a function to initialize database when needed
+    def init_db():
         try:
-            from performance import optimize_database_indexes
-            optimize_database_indexes()
-        except ImportError:
-            pass
+            with app.app_context():
+                db.create_all()
+                logging.info("Database tables created")
+                
+                # Create performance indexes
+                try:
+                    from performance import optimize_database_indexes
+                    optimize_database_indexes()
+                    logging.info("Database indexes optimized")
+                except ImportError:
+                    pass
+        except Exception as e:
+            logging.error(f"Database initialization error: {e}")
+            
+    # Store the init function on the app for later use
+    app.init_db = init_db
     
     # Import routes modularly for better performance
     try:
