@@ -218,11 +218,17 @@
                             </small>
                         </div>
                         
-                        {% if task.constraints %}
+                        {% if task.constraints and task.constraints != '[]' and task.constraints|length > 2 %}
                         <div class="constraints-list">
                             <small class="text-danger">
                                 <strong>Constraints:</strong><br>
                                 {{ task.constraints[:100] }}{% if task.constraints|length > 100 %}...{% endif %}
+                            </small>
+                        </div>
+                        {% else %}
+                        <div class="constraints-list">
+                            <small class="text-muted">
+                                <strong>Status:</strong> No constraints - ready to proceed
                             </small>
                         </div>
                         {% endif %}

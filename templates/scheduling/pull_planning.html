@@ -546,9 +546,9 @@ function createTaskCard(task) {
     card.dataset.taskId = task.id;
     card.dataset.status = task.pull_status;
     
-    const constraintsHtml = (task.constraints || []).map(constraint => 
-        `<div class="constraint-item">${constraint}</div>`
-    ).join('');
+    const constraintsHtml = (task.constraints && task.constraints.length > 0) ? 
+        task.constraints.map(constraint => `<div class="constraint-item">${constraint}</div>`).join('') :
+        '<div class="text-muted small"><em>No active constraints</em></div>';
     
     card.innerHTML = `
         <div class="task-title">${task.name}</div>
