@@ -26,6 +26,14 @@ class AzureAIService:
         self.base_url = 'https://management.azure.com'
         self.ai_endpoint = os.environ.get('AZURE_AI_ENDPOINT', '')
         self.ai_key = os.environ.get('AZURE_AI_KEY', '')
+        
+        # Azure AI Foundry Studio endpoints
+        self.foundry_endpoint = os.environ.get('AZURE_AI_FOUNDRY_ENDPOINT', '')
+        self.foundry_key = os.environ.get('AZURE_AI_FOUNDRY_KEY', '')
+        
+        # Microsoft Fabric workspace info
+        self.fabric_workspace = os.environ.get('MICROSOFT_FABRIC_WORKSPACE_ID', '')
+        self.fabric_capacity = os.environ.get('MICROSOFT_FABRIC_CAPACITY_ID', '')
     
     def analyze_project_risks(self, project_data):
         """Use Azure AI to analyze project risks."""
@@ -328,17 +336,48 @@ def sync_with_foundry(project_id):
     # This would integrate with Microsoft Foundry for advanced data analytics
     # For now, return a placeholder response
     
-    return jsonify({
-        'success': True,
-        'message': 'Foundry integration would sync construction data for advanced analytics',
-        'features': [
-            'Real-time data streaming',
-            'Advanced visualization',
-            'Machine learning insights',
-            'Predictive maintenance',
-            'Supply chain optimization'
-        ]
-    })
+    try:
+        from api_connectors import MicrosoftFoundryConnector
+        
+        # Initialize Fabric connector with environment variables
+        tenant_id = os.environ.get('AZURE_TENANT_ID')
+        client_id = os.environ.get('AZURE_CLIENT_ID') 
+        client_secret = os.environ.get('AZURE_CLIENT_SECRET')
+        workspace_id = os.environ.get('MICROSOFT_FABRIC_WORKSPACE_ID')
+        
+        if all([tenant_id, client_id, client_secret, workspace_id]):
+            connector = MicrosoftFoundryConnector(tenant_id, client_id, client_secret, workspace_id)
+            
+            # Test connection first
+            if connector.test_connection():
+                # Sync construction datasets
+                sync_result = connector.sync_construction_datasets()
+                
+                return jsonify({
+                    'success': True,
+                    'message': 'Successfully synced with Microsoft Fabric',
+                    'datasets': sync_result.get('datasets', []),
+                    'real_time_streaming': True,
+                    'features_enabled': [
+                        'Real-time data streaming',
+                        'Advanced Power BI visualization', 
+                        'Machine learning insights',
+                        'Predictive maintenance',
+                        'Supply chain optimization'
+                    ]
+                })
+        
+        return jsonify({
+            'success': False,
+            'message': 'Microsoft Fabric not configured - set environment variables',
+            'required_vars': ['AZURE_TENANT_ID', 'AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET', 'MICROSOFT_FABRIC_WORKSPACE_ID']
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': f'Fabric integration error: {str(e)}'
+        })
 
 @azure_bp.route('/ai/insights/<int:project_id>')
 @login_required

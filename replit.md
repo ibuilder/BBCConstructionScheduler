@@ -69,6 +69,15 @@ Preferred communication style: Simple, everyday language.
 - **DATABASE_URL**: Database connection string
 - **SESSION_SECRET**: Secret key for session encryption
 
+### Azure AI Foundry & Microsoft Fabric Integration
+- **AZURE_TENANT_ID**: Azure Active Directory tenant ID
+- **AZURE_CLIENT_ID**: Azure service principal client ID  
+- **AZURE_CLIENT_SECRET**: Azure service principal secret
+- **AZURE_AI_FOUNDRY_ENDPOINT**: Azure AI Foundry Studio endpoint
+- **AZURE_AI_FOUNDRY_KEY**: Azure AI Foundry API key
+- **MICROSOFT_FABRIC_WORKSPACE_ID**: Microsoft Fabric workspace identifier
+- **MICROSOFT_FABRIC_CAPACITY_ID**: Microsoft Fabric capacity identifier
+
 ### Comprehensive Integrations
 
 #### BIM Integration System (Complete)

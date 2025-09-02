@@ -43,8 +43,10 @@ This is a comprehensive enterprise-grade construction project scheduling applica
 - **Schedule Snapshots**: Version control for tracking project changes
 
 ### Enterprise Integrations
+- **Azure AI Foundry**: Advanced ML models for project risk analysis, schedule optimization, and predictive insights
+- **Microsoft Fabric**: Real-time data streaming, Power BI integration, and enterprise analytics pipelines
 - **BIM Integration**: 3D model viewer with comprehensive file format support
-- **File Import/Export**: Excel, CSV, JSON, MPP, XER format compatibility
+- **File Import/Export**: Excel, CSV, JSON, MPP, XER format compatibility  
 - **Project Management Tools**: Asana, Monday.com, Trello, Notion, ClickUp integration
 - **API System**: RESTful API with mobile app support and webhook capabilities
 
