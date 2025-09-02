@@ -58,6 +58,29 @@
     margin-bottom: 0.5rem;
 }
 
+.brand-logo {
+    height: 60px;
+    width: auto;
+    filter: brightness(0) invert(1);
+}
+
+.brand-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.hero-buttons {
+    margin-top: 2rem;
+}
+
+.hero-buttons .btn {
+    min-width: 150px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
 .stats-section {
     background: var(--bb-surface);
     border-radius: 1rem;
@@ -72,10 +95,12 @@
 }
 
 .stat-number {
-    font-size: 2rem;
-    font-weight: bold;
     color: var(--bb-primary);
     margin-bottom: 0.5rem;
+}
+
+.stat-number i {
+    color: var(--bb-primary);
 }
 
 .stat-label {
@@ -90,52 +115,61 @@
 <!-- Hero Section -->
 <div class="hero-section">
     <div class="container text-center">
-        <div class="hero-logo">
-            <i data-feather="calendar"></i>
+        <div class="brand-header mb-4">
+            <img src="https://www.balfourbeattyus.com/content/dam/balfour-beatty/us/logos/bb-logo-horizontal-white.svg" 
+                 alt="Balfour Beatty US" class="brand-logo mb-3" 
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+            <div class="brand-fallback" style="display: none;">
+                <div class="hero-logo">
+                    <i data-feather="calendar"></i>
+                </div>
+                <div class="brand-subtitle">Balfour Beatty US</div>
+            </div>
         </div>
-        <div class="brand-subtitle">Balfour Beatty US</div>
         <h1 class="display-3 fw-bold mb-3">Construction Scheduler</h1>
         <p class="lead mb-4" style="font-size: 1.25rem; opacity: 0.9;">
-            Professional construction project management with advanced scheduling capabilities, 
+            Enterprise construction project management with advanced scheduling capabilities, 
             resource optimization, and real-time collaboration tools.
         </p>
-        <a href="{{ url_for('auth.register') }}" class="btn btn-secondary btn-lg me-3">
-            <i data-feather="user-plus" width="20" height="20" class="me-2"></i>
-            Get Started
-        </a>
-        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg">
-            <i data-feather="log-in" width="20" height="20" class="me-2"></i>
-            Sign In
-        </a>
+        <div class="hero-buttons">
+            <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg me-3 px-4 py-3">
+                <i data-feather="user-plus" width="20" height="20" class="me-2"></i>
+                Get Started
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-4 py-3">
+                <i data-feather="log-in" width="20" height="20" class="me-2"></i>
+                Sign In
+            </a>
+        </div>
     </div>
 </div>
 
 <div class="container">
-    <!-- Stats Section -->
+    <!-- Enterprise Features Section -->
     <div class="stats-section">
         <div class="row">
             <div class="col-md-3">
                 <div class="stat-item">
-                    <div class="stat-number">99.9%</div>
-                    <div class="stat-label">Uptime</div>
+                    <div class="stat-number"><i data-feather="shield" width="32" height="32"></i></div>
+                    <div class="stat-label">Enterprise Security</div>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="stat-item">
-                    <div class="stat-number">500+</div>
-                    <div class="stat-label">Active Projects</div>
+                    <div class="stat-number"><i data-feather="globe" width="32" height="32"></i></div>
+                    <div class="stat-label">Cloud-Based Access</div>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="stat-item">
-                    <div class="stat-number">24/7</div>
-                    <div class="stat-label">Field Access</div>
+                    <div class="stat-number"><i data-feather="users" width="32" height="32"></i></div>
+                    <div class="stat-label">Multi-User Collaboration</div>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="stat-item">
-                    <div class="stat-number">Enterprise</div>
-                    <div class="stat-label">Security</div>
+                    <div class="stat-number"><i data-feather="smartphone" width="32" height="32"></i></div>
+                    <div class="stat-label">Mobile Field Access</div>
                 </div>
             </div>
         </div>
@@ -220,10 +254,10 @@
     <!-- Call to Action -->
     <div class="cta-section">
         <h3 class="mb-3">Ready to Transform Your Construction Projects?</h3>
-        <p class="text-muted mb-4">Join leading construction companies using our platform to deliver projects on time and within budget.</p>
-        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">
+        <p class="text-muted mb-4">Join Balfour Beatty's proven platform to deliver projects on time and within budget.</p>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg px-4 py-3">
             <i data-feather="arrow-right" width="20" height="20" class="me-2"></i>
-            Start Your Free Trial
+            Request Access
         </a>
     </div>
 </div>
