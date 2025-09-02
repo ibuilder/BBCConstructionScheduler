@@ -270,7 +270,7 @@
                         <td>{{ "%.1f"|format(task.start_location) }}</td>
                         <td>{{ "%.1f"|format(task.end_location) }}</td>
                         <td>{{ "%.1f"|format(task.end_location - task.start_location) }}</td>
-                        <td>{{ ((task.end_date|string|strptime('%Y-%m-%d') - task.start_date|string|strptime('%Y-%m-%d')).days) }} days</td>
+                        <td>{{ task.duration }} days</td>
                         <td>{{ "%.2f"|format(task.production_rate) }} units/day</td>
                         <td>
                             <span class="badge bg-{{ 'success' if task.status == 'completed' else 'primary' if task.status == 'in_progress' else 'secondary' }}">
