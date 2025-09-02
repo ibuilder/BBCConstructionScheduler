@@ -95,21 +95,19 @@ class TestAuthentication:
         from app import db
         
         # Create a second company and user
-        company2 = Company(
-            name='Other Company',
-            code='OTHER',
-            is_active=True
-        )
+        company2 = Company()
+        company2.name = 'Other Company'
+        company2.code = 'OTHER'
+        company2.is_active = True
         db.session.add(company2)
         db.session.commit()
         
-        other_user = User(
-            username='otheruser',
-            email='other@other.com',
-            role='admin',
-            company_id=company2.id,
-            is_active=True
-        )
+        other_user = User()
+        other_user.username = 'otheruser'
+        other_user.email = 'other@other.com'
+        other_user.role = 'admin'
+        other_user.company_id = company2.id
+        other_user.is_active = True
         other_user.set_password('testpass123')
         db.session.add(other_user)
         db.session.commit()

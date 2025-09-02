@@ -14,7 +14,7 @@ class TestInputValidation:
         
         # Attempt SQL injection in login
         malicious_input = "'; DROP TABLE users; --"
-        response = client.post('/login', data={
+        response = client.post('/auth/login', data={
             'username': malicious_input,
             'password': 'password'
         })

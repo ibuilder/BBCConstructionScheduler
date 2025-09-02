@@ -202,7 +202,7 @@ def test_resource(app, test_project):
 
 def login_user(client, username='testadmin', password='testpass123'):
     """Helper function to log in a user."""
-    return client.post('/login', data={
+    return client.post('/auth/login', data={
         'username': username,
         'password': password
     }, follow_redirects=True)

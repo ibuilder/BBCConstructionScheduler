@@ -143,7 +143,7 @@ class Task(db.Model):
     assigned_to = db.relationship('User', backref='assigned_tasks')
     predecessors = db.relationship('TaskDependency', foreign_keys='TaskDependency.successor_id', backref='successor_task')
     successors = db.relationship('TaskDependency', foreign_keys='TaskDependency.predecessor_id', backref='predecessor_task')
-    resource_assignments = db.relationship('ResourceAssignment', backref='task', lazy=True, cascade='all, delete-orphan')
+    resource_assignments = db.relationship('ResourceAssignment', back_populates='task', lazy=True, cascade='all, delete-orphan')
     
     def get_constraints_list(self):
         if self.constraints:
@@ -192,7 +192,7 @@ class Resource(db.Model):
     unit_weight = db.Column(db.Float)
     
     # Relationships
-    assignments = db.relationship('ResourceAssignment', backref='resource', lazy=True, cascade='all, delete-orphan')
+    assignments = db.relationship('ResourceAssignment', back_populates='resource', lazy=True, cascade='all, delete-orphan')
 
 class ResourceAssignment(db.Model):
     __tablename__ = 'resource_assignments'
@@ -205,6 +205,10 @@ class ResourceAssignment(db.Model):
     end_date = db.Column(db.Date)
     cost = db.Column(db.Numeric(12, 2), default=0.00)
     notes = db.Column(db.Text)
+    
+    # Relationships
+    task = db.relationship('Task', back_populates='resource_assignments')
+    resource = db.relationship('Resource', back_populates='assignments')
 
 class ScheduleSnapshot(db.Model):
     __tablename__ = 'schedule_snapshots'
