@@ -2,91 +2,229 @@
 
 {% block title %}Welcome - Construction Scheduler{% endblock %}
 
-{% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-        <div class="text-center mb-5">
-            <i data-feather="calendar" width="64" height="64" class="text-primary mb-3"></i>
-            <h1 class="display-4 fw-bold">Construction Scheduler</h1>
-            <p class="lead text-muted">
-                Comprehensive multi-tenant construction project scheduling with enhanced resource management
-            </p>
-        </div>
+{% block extra_css %}
+<style>
+.hero-section {
+    background: linear-gradient(135deg, var(--bb-primary) 0%, var(--bb-primary-light) 100%);
+    color: white;
+    padding: 4rem 0;
+    margin: -2rem -15px 3rem -15px;
+    border-radius: 0 0 2rem 2rem;
+}
 
-        <div class="card">
-            <div class="card-body p-5">
-                <h3 class="card-title text-center mb-4">Features</h3>
-                
-                <div class="row g-4">
-                    <div class="col-md-6">
-                        <div class="d-flex align-items-start">
-                            <i data-feather="bar-chart" class="text-info me-3 mt-1"></i>
-                            <div>
-                                <h6 class="mb-1">Gantt Charts</h6>
-                                <small class="text-muted">Visual timeline representation</small>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="col-md-6">
-                        <div class="d-flex align-items-start">
-                            <i data-feather="trending-up" class="text-info me-3 mt-1"></i>
-                            <div>
-                                <h6 class="mb-1">Linear Scheduling</h6>
-                                <small class="text-muted">Time-location diagrams</small>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="col-md-6">
-                        <div class="d-flex align-items-start">
-                            <i data-feather="check-circle" class="text-info me-3 mt-1"></i>
-                            <div>
-                                <h6 class="mb-1">Pull Planning</h6>
-                                <small class="text-muted">Last Planner System</small>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="col-md-6">
-                        <div class="d-flex align-items-start">
-                            <i data-feather="users" class="text-info me-3 mt-1"></i>
-                            <div>
-                                <h6 class="mb-1">Resource Management</h6>
-                                <small class="text-muted">Crews, materials, equipment</small>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="col-md-6">
-                        <div class="d-flex align-items-start">
-                            <i data-feather="camera" class="text-info me-3 mt-1"></i>
-                            <div>
-                                <h6 class="mb-1">Schedule Snapshots</h6>
-                                <small class="text-muted">Version control & baselines</small>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="col-md-6">
-                        <div class="d-flex align-items-start">
-                            <i data-feather="dollar-sign" class="text-info me-3 mt-1"></i>
-                            <div>
-                                <h6 class="mb-1">Cost Tracking</h6>
-                                <small class="text-muted">Budget integration</small>
-                            </div>
-                        </div>
-                    </div>
+.hero-logo {
+    font-size: 4rem;
+    color: var(--bb-secondary);
+    margin-bottom: 1rem;
+}
+
+.feature-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--bb-secondary);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+    color: white;
+}
+
+.feature-card {
+    text-align: center;
+    padding: 2rem 1rem;
+    border: none;
+    border-radius: 1rem;
+    transition: all 0.3s ease;
+    height: 100%;
+}
+
+.feature-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px var(--bb-shadow);
+}
+
+.cta-section {
+    background: var(--bb-accent);
+    border-radius: 1rem;
+    padding: 3rem;
+    text-align: center;
+    margin-top: 3rem;
+}
+
+.brand-subtitle {
+    color: var(--bb-secondary);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.stats-section {
+    background: var(--bb-surface);
+    border-radius: 1rem;
+    padding: 2rem;
+    margin: 2rem 0;
+    border-left: 4px solid var(--bb-secondary);
+}
+
+.stat-item {
+    text-align: center;
+    padding: 1rem;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--bb-primary);
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    color: var(--bb-text-light);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section">
+    <div class="container text-center">
+        <div class="hero-logo">
+            <i data-feather="calendar"></i>
+        </div>
+        <div class="brand-subtitle">Balfour Beatty US</div>
+        <h1 class="display-3 fw-bold mb-3">Construction Scheduler</h1>
+        <p class="lead mb-4" style="font-size: 1.25rem; opacity: 0.9;">
+            Professional construction project management with advanced scheduling capabilities, 
+            resource optimization, and real-time collaboration tools.
+        </p>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-secondary btn-lg me-3">
+            <i data-feather="user-plus" width="20" height="20" class="me-2"></i>
+            Get Started
+        </a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg">
+            <i data-feather="log-in" width="20" height="20" class="me-2"></i>
+            Sign In
+        </a>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Stats Section -->
+    <div class="stats-section">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="stat-item">
+                    <div class="stat-number">99.9%</div>
+                    <div class="stat-label">Uptime</div>
                 </div>
-                
-                <div class="text-center mt-5">
-                    <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">
-                        <i data-feather="log-in" width="20" height="20" class="me-2"></i>
-                        Sign In to Continue
-                    </a>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-item">
+                    <div class="stat-number">500+</div>
+                    <div class="stat-label">Active Projects</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-item">
+                    <div class="stat-number">24/7</div>
+                    <div class="stat-label">Field Access</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-item">
+                    <div class="stat-number">Enterprise</div>
+                    <div class="stat-label">Security</div>
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Features Grid -->
+    <h2 class="text-center mb-4 text-primary fw-bold">Advanced Project Management Features</h2>
+    <div class="row g-4 mb-5">
+        <div class="col-md-6 col-lg-4">
+            <div class="card feature-card">
+                <div class="card-body">
+                    <div class="feature-icon mx-auto">
+                        <i data-feather="bar-chart" width="24" height="24"></i>
+                    </div>
+                    <h5 class="card-title">Gantt Charts</h5>
+                    <p class="card-text text-muted">Visual timeline representation with critical path analysis and dependency tracking.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-4">
+            <div class="card feature-card">
+                <div class="card-body">
+                    <div class="feature-icon mx-auto">
+                        <i data-feather="trending-up" width="24" height="24"></i>
+                    </div>
+                    <h5 class="card-title">Linear Scheduling</h5>
+                    <p class="card-text text-muted">Time-location diagrams for repetitive construction activities and resource optimization.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-4">
+            <div class="card feature-card">
+                <div class="card-body">
+                    <div class="feature-icon mx-auto">
+                        <i data-feather="check-circle" width="24" height="24"></i>
+                    </div>
+                    <h5 class="card-title">Pull Planning</h5>
+                    <p class="card-text text-muted">Last Planner System implementation with constraint management and workflow optimization.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-4">
+            <div class="card feature-card">
+                <div class="card-body">
+                    <div class="feature-icon mx-auto">
+                        <i data-feather="users" width="24" height="24"></i>
+                    </div>
+                    <h5 class="card-title">Resource Management</h5>
+                    <p class="card-text text-muted">Comprehensive tracking of crews, materials, equipment, and cost allocation.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-4">
+            <div class="card feature-card">
+                <div class="card-body">
+                    <div class="feature-icon mx-auto">
+                        <i data-feather="smartphone" width="24" height="24"></i>
+                    </div>
+                    <h5 class="card-title">Mobile Field Access</h5>
+                    <p class="card-text text-muted">Touch-optimized interface for field workers with offline capabilities and photo documentation.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-4">
+            <div class="card feature-card">
+                <div class="card-body">
+                    <div class="feature-icon mx-auto">
+                        <i data-feather="camera" width="24" height="24"></i>
+                    </div>
+                    <h5 class="card-title">Schedule Snapshots</h5>
+                    <p class="card-text text-muted">Version control and baselines with rollback capabilities for change management.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Call to Action -->
+    <div class="cta-section">
+        <h3 class="mb-3">Ready to Transform Your Construction Projects?</h3>
+        <p class="text-muted mb-4">Join leading construction companies using our platform to deliver projects on time and within budget.</p>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">
+            <i data-feather="arrow-right" width="20" height="20" class="me-2"></i>
+            Start Your Free Trial
+        </a>
     </div>
 </div>
 {% endblock %}

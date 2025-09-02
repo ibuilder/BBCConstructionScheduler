@@ -7,7 +7,7 @@
 .mobile-form-container {
     padding: 1rem;
     min-height: 100vh;
-    background: var(--bs-light);
+    background: var(--bb-body-bg, #F8F9FA);
 }
 
 .mobile-form-header {
@@ -22,11 +22,12 @@
 }
 
 .form-card {
-    background: white;
+    background: var(--bb-surface, white);
     border-radius: 1rem;
     padding: 1.5rem;
     margin-bottom: 1rem;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 8px var(--bb-shadow);
+    border: 1px solid var(--bb-border, #DEE2E6);
 }
 
 .form-section {

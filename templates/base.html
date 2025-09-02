@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -22,10 +22,10 @@
     
     {% block extra_head %}{% endblock %}
     
-    <!-- Balfour Beatty Brand Colors & Mobile-specific styles -->
+    <!-- Balfour Beatty Professional Theme -->
     <style>
     :root {
-        /* Balfour Beatty Brand Colors */
+        /* Balfour Beatty Brand Colors - Light Theme */
         --bb-primary: #003875;        /* Deep Navy Blue */
         --bb-primary-light: #0056b3;  /* Lighter Blue */
         --bb-primary-dark: #002654;   /* Darker Blue */
@@ -40,6 +40,30 @@
         --bb-warning: #FFC107;        /* Yellow */
         --bb-danger: #DC3545;         /* Red */
         --bb-info: #17A2B8;           /* Cyan */
+        --bb-body-bg: #FFFFFF;        /* White Background */
+        --bb-surface: #FFFFFF;        /* Card/Surface Background */
+        --bb-shadow: rgba(0, 0, 0, 0.1); /* Light Shadow */
+    }
+
+    /* Dark Theme Colors */
+    [data-bs-theme="dark"] {
+        --bb-primary: #4A90E2;        /* Lighter Blue for dark */
+        --bb-primary-light: #6BA3E8; /* Even lighter blue */
+        --bb-primary-dark: #2C5AA0;  /* Darker blue */
+        --bb-secondary: #FF8C69;      /* Softer Orange */
+        --bb-secondary-light: #FFB499; /* Light Orange */
+        --bb-secondary-dark: #E55A2B;  /* Dark Orange */
+        --bb-accent: #2C3E50;         /* Dark Gray */
+        --bb-text: #E9ECEF;           /* Light Gray Text */
+        --bb-text-light: #ADB5BD;     /* Medium Gray Text */
+        --bb-border: #495057;         /* Dark Border */
+        --bb-success: #20C997;        /* Teal Green */
+        --bb-warning: #FFC107;        /* Yellow */
+        --bb-danger: #E74C3C;         /* Red */
+        --bb-info: #17A2B8;           /* Cyan */
+        --bb-body-bg: #212529;        /* Dark Background */
+        --bb-surface: #343A40;        /* Dark Card Background */
+        --bb-shadow: rgba(0, 0, 0, 0.3); /* Dark Shadow */
     }
 
     /* Override Bootstrap variables with Balfour Beatty colors */
@@ -76,20 +100,30 @@
     }
     
     .navbar-dark {
-        background-color: var(--bb-primary) !important;
+        background: linear-gradient(135deg, var(--bb-primary) 0%, var(--bb-primary-light) 100%) !important;
+        box-shadow: 0 2px 4px var(--bb-shadow);
     }
     
     .navbar-brand {
         color: white !important;
         font-weight: 700;
+        font-size: 1.25rem;
     }
     
     .nav-link {
         color: rgba(255, 255, 255, 0.9) !important;
+        font-weight: 500;
+        transition: all 0.3s ease;
     }
     
     .nav-link:hover {
         color: var(--bb-secondary-light) !important;
+        transform: translateY(-1px);
+    }
+    
+    .nav-link.active {
+        color: var(--bb-secondary) !important;
+        font-weight: 600;
     }
     
     .dropdown-menu {
@@ -104,14 +138,27 @@
     
     .card {
         border: 1px solid var(--bb-border);
-        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        box-shadow: 0 4px 6px var(--bb-shadow);
+        border-radius: 0.75rem;
+        background-color: var(--bb-surface);
+        transition: all 0.3s ease;
+    }
+    
+    .card:hover {
+        box-shadow: 0 8px 15px var(--bb-shadow);
+        transform: translateY(-2px);
     }
     
     .card-header {
-        background-color: var(--bb-accent);
-        border-bottom: 1px solid var(--bb-border);
+        background: linear-gradient(135deg, var(--bb-accent) 0%, rgba(0, 56, 117, 0.05) 100%);
+        border-bottom: 2px solid var(--bb-secondary);
         font-weight: 600;
         color: var(--bb-text);
+        border-radius: 0.75rem 0.75rem 0 0 !important;
+    }
+    
+    .card-body {
+        padding: 1.5rem;
     }
     
     .badge.bg-primary {
@@ -126,9 +173,26 @@
         background-color: var(--bb-secondary);
     }
     
+    .form-control, .form-select {
+        border: 2px solid var(--bb-border);
+        border-radius: 0.5rem;
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+        background-color: var(--bb-surface);
+        color: var(--bb-text);
+    }
+    
     .form-control:focus, .form-select:focus {
         border-color: var(--bb-primary);
-        box-shadow: 0 0 0 0.2rem rgba(0, 56, 117, 0.25);
+        box-shadow: 0 0 0 0.2rem rgba(0, 56, 117, 0.15);
+        background-color: var(--bb-surface);
+    }
+    
+    .form-label {
+        font-weight: 600;
+        color: var(--bb-text);
+        margin-bottom: 0.5rem;
     }
     
     .table-striped > tbody > tr:nth-of-type(odd) > td {
@@ -222,6 +286,78 @@
     .priority-critical {
         background-color: var(--bb-danger) !important;
         color: white !important;
+    }
+
+    /* Professional Button Styling */
+    .btn {
+        min-height: 44px;
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+        border-radius: 0.5rem;
+        transition: all 0.3s ease;
+        border-width: 2px;
+        letter-spacing: 0.025em;
+    }
+    
+    .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px var(--bb-shadow);
+    }
+    
+    .btn-lg {
+        padding: 1rem 2rem;
+        font-size: 1.1rem;
+        border-radius: 0.75rem;
+    }
+    
+    .btn-sm {
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+    }
+
+    /* Theme Toggle */
+    .theme-toggle {
+        background: none;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        color: rgba(255, 255, 255, 0.9);
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .theme-toggle:hover {
+        border-color: var(--bb-secondary);
+        color: var(--bb-secondary);
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Professional Layout Improvements */
+    .container {
+        max-width: 1200px;
+    }
+    
+    .main-content {
+        background-color: var(--bb-body-bg);
+        min-height: calc(100vh - 80px);
+        padding: 2rem 0;
+    }
+    
+    .page-header {
+        background: var(--bb-surface);
+        border-radius: 0.75rem;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border-left: 4px solid var(--bb-secondary);
+        box-shadow: 0 2px 4px var(--bb-shadow);
+    }
+    
+    .section-divider {
+        height: 2px;
+        background: linear-gradient(90deg, var(--bb-primary), var(--bb-secondary));
+        border: none;
+        margin: 2rem 0;
+        border-radius: 1px;
     }
 
     @media (max-width: 768px) {
@@ -356,6 +492,11 @@
                 </ul>
                 
                 <ul class="navbar-nav">
+                    <li class="nav-item me-2">
+                        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">
+                            <i data-feather="sun" width="16" height="16" id="theme-icon"></i>
+                        </button>
+                    </li>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
                             <i data-feather="user" width="16" height="16" class="me-1"></i>
@@ -392,18 +533,54 @@
     {% endwith %}
 
     <!-- Main Content -->
-    <main class="container my-4">
-        {% block content %}{% endblock %}
+    <main class="main-content">
+        <div class="container">
+            {% block content %}{% endblock %}
+        </div>
     </main>
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
-    <!-- Initialize Feather Icons -->
+    <!-- Feather Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    
+    <!-- Theme Toggle and Feather Icons -->
     <script>
+        // Theme management
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-bs-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            html.setAttribute('data-bs-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+        
+        function updateThemeIcon(theme) {
+            const icon = document.getElementById('theme-icon');
+            if (icon) {
+                if (theme === 'dark') {
+                    icon.setAttribute('data-feather', 'moon');
+                } else {
+                    icon.setAttribute('data-feather', 'sun');
+                }
+                feather.replace();
+            }
+        }
+        
+        // Initialize theme and icons on page load
         document.addEventListener('DOMContentLoaded', function() {
+            // Set theme
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-bs-theme', savedTheme);
+            
+            // Initialize Feather icons
             if (typeof feather !== 'undefined') {
                 feather.replace();
+                // Update theme icon after feather is loaded
+                updateThemeIcon(savedTheme);
             }
         });
     </script>
