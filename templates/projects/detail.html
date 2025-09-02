@@ -34,54 +34,140 @@
     </div>
 </div>
 
-<!-- Project Status Cards -->
+<!-- Schedule Health Dashboard -->
+<div class="alert alert-info mb-4" id="scheduleHealthBanner" style="display: none;">
+    <div class="d-flex align-items-center">
+        <i data-feather="activity" width="20" height="20" class="me-2"></i>
+        <div class="flex-1">
+            <strong>Schedule Health:</strong> <span id="scheduleHealthText"></span>
+        </div>
+        <button class="btn btn-sm btn-outline-primary ms-2" onclick="showScheduleDetails()">
+            <i data-feather="trending-up" width="14" height="14" class="me-1"></i>
+            View Details
+        </button>
+    </div>
+</div>
+
+<!-- Enhanced Project Status Cards -->
 <div class="row g-4 mb-4">
     <div class="col-md-3">
-        <div class="card">
+        <div class="card h-100">
             <div class="card-body text-center">
-                <h3 class="text-primary mb-1">{{ total_tasks }}</h3>
+                <div class="d-flex align-items-center justify-content-center mb-2">
+                    <i data-feather="check-square" width="20" height="20" class="text-primary me-2"></i>
+                    <h3 class="text-primary mb-0">{{ total_tasks }}</h3>
+                </div>
                 <small class="text-muted">Total Tasks</small>
+                <div class="mt-2">
+                    <div class="progress" style="height: 4px;">
+                        <div class="progress-bar" style="width: 100%"></div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
     
     <div class="col-md-3">
-        <div class="card">
+        <div class="card h-100">
             <div class="card-body text-center">
-                <h3 class="text-success mb-1">{{ completed_tasks }}</h3>
+                <div class="d-flex align-items-center justify-content-center mb-2">
+                    <i data-feather="check-circle" width="20" height="20" class="text-success me-2"></i>
+                    <h3 class="text-success mb-0">{{ completed_tasks }}</h3>
+                </div>
                 <small class="text-muted">Completed</small>
+                <div class="mt-2">
+                    <div class="progress" style="height: 4px;">
+                        <div class="progress-bar bg-success" style="width: {{ (completed_tasks / total_tasks * 100) if total_tasks > 0 else 0 }}%"></div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
     
     <div class="col-md-3">
-        <div class="card">
+        <div class="card h-100">
             <div class="card-body text-center">
-                <h3 class="text-info mb-1">{{ in_progress_tasks }}</h3>
+                <div class="d-flex align-items-center justify-content-center mb-2">
+                    <i data-feather="play-circle" width="20" height="20" class="text-info me-2"></i>
+                    <h3 class="text-info mb-0">{{ in_progress_tasks }}</h3>
+                </div>
                 <small class="text-muted">In Progress</small>
+                <div class="mt-2">
+                    <div class="progress" style="height: 4px;">
+                        <div class="progress-bar bg-info" style="width: {{ (in_progress_tasks / total_tasks * 100) if total_tasks > 0 else 0 }}%"></div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
     
     <div class="col-md-3">
-        <div class="card">
+        <div class="card h-100 {{ 'border-danger' if overdue_tasks > 0 else '' }}">
             <div class="card-body text-center">
-                <h3 class="text-danger mb-1">{{ overdue_tasks }}</h3>
-                <small class="text-muted">Overdue</small>
+                <div class="d-flex align-items-center justify-content-center mb-2">
+                    <i data-feather="{{ 'alert-circle' if overdue_tasks > 0 else 'clock' }}" width="20" height="20" class="text-danger me-2"></i>
+                    <h3 class="text-danger mb-0">{{ overdue_tasks }}</h3>
+                </div>
+                <small class="text-muted">{{ 'Overdue - Needs Attention!' if overdue_tasks > 0 else 'Overdue' }}</small>
+                <div class="mt-2">
+                    <div class="progress" style="height: 4px;">
+                        <div class="progress-bar bg-danger" style="width: {{ (overdue_tasks / total_tasks * 100) if total_tasks > 0 else 0 }}%"></div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Progress Bar -->
+<!-- Enhanced Progress Bar with Insights -->
 <div class="card mb-4">
     <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h6 class="card-title mb-0">Project Progress</h6>
-            <small class="text-muted">{{ "{:.1f}".format(progress) }}%</small>
-        </div>
-        <div class="progress" style="height: 12px;">
-            <div class="progress-bar" style="width: {{ progress }}%"></div>
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="card-title mb-0">
+                        <i data-feather="trending-up" width="16" height="16" class="me-1"></i>
+                        Project Progress
+                        <button class="btn btn-sm btn-link p-0 ms-1" data-bs-toggle="tooltip" 
+                                title="Overall progress based on completed tasks and their weights">
+                            <i data-feather="help-circle" width="12" height="12"></i>
+                        </button>
+                    </h6>
+                    <div class="text-end">
+                        <span class="h5 mb-0">{{ "{:.1f}".format(progress) }}%</span>
+                        <small class="text-muted d-block">Complete</small>
+                    </div>
+                </div>
+                <div class="progress" style="height: 16px;">
+                    <div class="progress-bar" 
+                         style="width: {{ progress }}%; background: linear-gradient(90deg, #198754, #0d6efd);"
+                         data-bs-toggle="tooltip" 
+                         title="{{ completed_tasks }} of {{ total_tasks }} tasks completed"></div>
+                </div>
+                <div class="d-flex justify-content-between mt-1 text-muted small">
+                    <span>0%</span>
+                    <span class="text-center">50%</span>
+                    <span>100%</span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-center">
+                    {% set remaining_days = ((project.end_date - project.start_date).days - (project.start_date - project.start_date).days) if project.end_date and project.start_date else 0 %}
+                    <div class="mb-2">
+                        <i data-feather="calendar" width="16" height="16" class="text-info"></i>
+                        <span class="small text-muted">Timeline Status</span>
+                    </div>
+                    {% if progress >= 75 %}
+                        <span class="badge bg-success">On Track</span>
+                    {% elif progress >= 50 %}
+                        <span class="badge bg-warning">Monitor</span>
+                    {% elif overdue_tasks > 0 %}
+                        <span class="badge bg-danger">Behind</span>
+                    {% else %}
+                        <span class="badge bg-info">Starting</span>
+                    {% endif %}
+                </div>
+            </div>
         </div>
     </div>
 </div>
