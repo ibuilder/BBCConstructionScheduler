@@ -12,8 +12,8 @@ from celery import current_task
 from celery_app import celery
 from app import db
 from models import Project, Task, Resource, BIMModel, Company, User
-from enhanced_file_import import EnhancedDataProcessor, data_transformation_pipeline
-from file_import_export import MPPImporter, XERImporter, FileExporter
+from file_import_enhanced import EnhancedDataProcessor, data_transformation_pipeline
+# Legacy file_import_export removed - functionality moved to file_import_enhanced
 
 
 @celery.task(bind=True, name='tasks.file_processing.process_bim_upload')

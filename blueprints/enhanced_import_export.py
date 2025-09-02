@@ -14,7 +14,7 @@ from pathlib import Path
 
 from app import db
 from models import Project, Task, Phase, Resource
-from enhanced_file_import import (
+from file_import_enhanced import (
     enhanced_import_file, enhanced_export_data,
     import_from_project_management_tool, data_transformation_pipeline,
     ProjectManagementIntegrator

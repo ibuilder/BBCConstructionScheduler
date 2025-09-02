@@ -15,7 +15,9 @@ import logging
 from flask import current_app, flash
 import requests
 
-from file_import_export import FileImportError
+class FileImportError(Exception):
+    """Custom exception for file import errors."""
+    pass
 
 logger = logging.getLogger(__name__)
 
