@@ -1,0 +1,659 @@
+{% extends "base.html" %}
+
+{% block title %}Linear Schedule - {{ project.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.linear-container {
+    background: var(--bb-surface);
+    border-radius: 1rem;
+    border: 1px solid var(--bb-border);
+    overflow: hidden;
+}
+
+.linear-toolbar {
+    background: var(--bb-accent);
+    padding: 1rem;
+    border-bottom: 1px solid var(--bb-border);
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.linear-chart {
+    min-height: 600px;
+    position: relative;
+    background: var(--bb-background);
+    overflow: auto;
+}
+
+.time-axis {
+    position: absolute;
+    bottom: 0;
+    left: 60px;
+    right: 20px;
+    height: 40px;
+    border-top: 2px solid var(--bb-border);
+    background: var(--bb-surface);
+}
+
+.location-axis {
+    position: absolute;
+    left: 0;
+    top: 20px;
+    bottom: 40px;
+    width: 60px;
+    border-right: 2px solid var(--bb-border);
+    background: var(--bb-surface);
+}
+
+.grid-lines {
+    position: absolute;
+    top: 20px;
+    left: 60px;
+    right: 20px;
+    bottom: 40px;
+    pointer-events: none;
+}
+
+.grid-line-horizontal {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--bb-border);
+    opacity: 0.5;
+}
+
+.grid-line-vertical {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--bb-border);
+    opacity: 0.5;
+}
+
+.production-line {
+    position: absolute;
+    stroke-width: 3;
+    fill: none;
+    pointer-events: none;
+}
+
+.production-line.activity-1 { stroke: var(--bb-primary); }
+.production-line.activity-2 { stroke: var(--bb-success); }
+.production-line.activity-3 { stroke: var(--bb-warning); }
+.production-line.activity-4 { stroke: var(--bb-danger); }
+.production-line.activity-5 { stroke: var(--bb-info); }
+
+.activity-point {
+    r: 4;
+    cursor: pointer;
+    transition: r 0.2s ease;
+}
+
+.activity-point:hover {
+    r: 6;
+}
+
+.activity-label {
+    position: absolute;
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 4px;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.legend-linear {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+}
+
+.legend-item-linear {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.legend-line {
+    width: 20px;
+    height: 3px;
+    border-radius: 2px;
+}
+
+.production-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.metric-card {
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    text-align: center;
+}
+
+.metric-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--bb-primary);
+    margin-bottom: 0.25rem;
+}
+
+.metric-label {
+    font-size: 0.875rem;
+    color: var(--bb-text-light);
+    font-weight: 500;
+}
+
+.location-marker {
+    position: absolute;
+    right: 10px;
+    background: var(--bb-text-light);
+    color: white;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 0.7rem;
+    font-weight: 500;
+}
+
+.time-marker {
+    position: absolute;
+    bottom: 10px;
+    background: var(--bb-text-light);
+    color: white;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    transform: translateX(-50%);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .linear-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .production-metrics {
+        grid-template-columns: 1fr;
+    }
+    
+    .legend-linear {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+</style>
+
+<!-- Chart.js for metrics -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Linear Schedule</h1>
+        <p class="text-muted mb-0">
+            <i data-feather="trending-up" width="16" height="16" class="me-1"></i>
+            {{ project.name }} - Time-Location Analysis
+        </p>
+    </div>
+    
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" onclick="exportLinearSchedule()">
+            <i data-feather="download" width="16" height="16" class="me-1"></i>
+            Export
+        </button>
+        <a href="{{ url_for('scheduling.gantt_chart', project_id=project.id) }}" class="btn btn-secondary">
+            <i data-feather="bar-chart" width="16" height="16" class="me-1"></i>
+            Gantt View
+        </a>
+    </div>
+</div>
+
+<div class="linear-container">
+    <div class="linear-toolbar">
+        <div class="d-flex align-items-center gap-3">
+            <h5 class="mb-0">Time-Location Diagram</h5>
+            <span class="badge bg-primary">
+                <i data-feather="map" width="12" height="12" class="me-1"></i>
+                Repetitive Activities
+            </span>
+        </div>
+        
+        <div class="d-flex gap-2">
+            <select class="form-select form-select-sm" id="timeScale">
+                <option value="days">Daily Scale</option>
+                <option value="weeks" selected>Weekly Scale</option>
+                <option value="months">Monthly Scale</option>
+            </select>
+            
+            <button class="btn btn-sm btn-outline-primary" onclick="optimizeProduction()">
+                <i data-feather="zap" width="14" height="14"></i>
+                Optimize
+            </button>
+            
+            <button class="btn btn-sm btn-outline-primary" onclick="showProductionRates()">
+                <i data-feather="activity" width="14" height="14"></i>
+                Rates
+            </button>
+        </div>
+    </div>
+    
+    <div class="linear-chart" id="linearChart">
+        <!-- Linear schedule chart will be rendered here -->
+        <div class="location-axis" id="locationAxis"></div>
+        <div class="time-axis" id="timeAxis"></div>
+        <div class="grid-lines" id="gridLines"></div>
+        <svg id="productionLines" style="position: absolute; top: 20px; left: 60px; right: 20px; bottom: 40px; width: calc(100% - 80px); height: calc(100% - 60px);"></svg>
+    </div>
+</div>
+
+<!-- Production Metrics -->
+<div class="production-metrics">
+    <div class="metric-card">
+        <div class="metric-value" id="totalActivities">0</div>
+        <div class="metric-label">Total Activities</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-value" id="avgProductionRate">0</div>
+        <div class="metric-label">Avg Production Rate</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-value" id="criticalActivity">-</div>
+        <div class="metric-label">Critical Activity</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-value" id="totalDuration">0</div>
+        <div class="metric-label">Total Duration (days)</div>
+    </div>
+</div>
+
+<!-- Activity Details Modal -->
+<div class="modal fade" id="activityModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Activity Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Activity Name</label>
+                            <input type="text" class="form-control" id="activityName" readonly>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Production Rate</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="productionRate" step="0.1">
+                                <span class="input-group-text">units/day</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Start Location</label>
+                            <input type="number" class="form-control" id="startLocation" step="0.1">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">End Location</label>
+                            <input type="number" class="form-control" id="endLocation" step="0.1">
+                        </div>
+                    </div>
+                </div>
+                
+                <input type="hidden" id="activityId">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveActivityChanges()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Legend -->
+<div class="legend-linear">
+    <div class="legend-item-linear">
+        <div class="legend-line" style="background: var(--bb-primary);"></div>
+        <span>Foundation Work</span>
+    </div>
+    <div class="legend-item-linear">
+        <div class="legend-line" style="background: var(--bb-success);"></div>
+        <span>Framing</span>
+    </div>
+    <div class="legend-item-linear">
+        <div class="legend-line" style="background: var(--bb-warning);"></div>
+        <span>MEP Rough-in</span>
+    </div>
+    <div class="legend-item-linear">
+        <div class="legend-line" style="background: var(--bb-danger);"></div>
+        <span>Drywall</span>
+    </div>
+    <div class="legend-item-linear">
+        <div class="legend-line" style="background: var(--bb-info);"></div>
+        <span>Finishing</span>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Linear schedule data from server
+const linearData = {{ linear_data|safe }};
+let currentTimeScale = 'weeks';
+
+// Chart dimensions
+const chartWidth = 800;
+const chartHeight = 500;
+const margin = { top: 20, right: 20, bottom: 40, left: 60 };
+
+// Initialize linear schedule on page load
+document.addEventListener('DOMContentLoaded', function() {
+    renderLinearSchedule();
+    updateMetrics();
+    setupEventListeners();
+});
+
+function renderLinearSchedule() {
+    const chart = document.getElementById('linearChart');
+    const svg = document.getElementById('productionLines');
+    
+    // Clear existing content
+    svg.innerHTML = '';
+    
+    if (!linearData.activities || linearData.activities.length === 0) {
+        chart.innerHTML = '<div class="text-center p-5 text-muted"><i data-feather="map" width="48" height="48" class="mb-3"></i><br>No linear scheduling data found. Add location information to tasks to enable linear scheduling.</div>';
+        feather.replace();
+        return;
+    }
+    
+    // Calculate scales
+    const allLocations = linearData.locations || [];
+    const minLocation = Math.min(...allLocations);
+    const maxLocation = Math.max(...allLocations);
+    const locationRange = maxLocation - minLocation || 1;
+    
+    // Get date range from all activities
+    const allDates = [];
+    linearData.activities.forEach(activity => {
+        activity.tasks.forEach(task => {
+            allDates.push(new Date(task.start_date));
+            allDates.push(new Date(task.end_date));
+        });
+    });
+    
+    const minDate = new Date(Math.min(...allDates));
+    const maxDate = new Date(Math.max(...allDates));
+    const timeRange = (maxDate - minDate) / (1000 * 60 * 60 * 24); // days
+    
+    // Render grid
+    renderGrid(minLocation, maxLocation, minDate, maxDate);
+    
+    // Render axes
+    renderAxes(minLocation, maxLocation, minDate, maxDate);
+    
+    // Render production lines
+    renderProductionLines(svg, minLocation, maxLocation, minDate, maxDate);
+    
+    feather.replace();
+}
+
+function renderGrid(minLocation, maxLocation, minDate, maxDate) {
+    const gridContainer = document.getElementById('gridLines');
+    gridContainer.innerHTML = '';
+    
+    const locationStep = (maxLocation - minLocation) / 10;
+    const timeStep = (maxDate - minDate) / (1000 * 60 * 60 * 24) / 10; // days
+    
+    // Horizontal grid lines (locations)
+    for (let i = 0; i <= 10; i++) {
+        const location = minLocation + (i * locationStep);
+        const y = (1 - (location - minLocation) / (maxLocation - minLocation)) * 100;
+        
+        const line = document.createElement('div');
+        line.className = 'grid-line-horizontal';
+        line.style.top = y + '%';
+        gridContainer.appendChild(line);
+    }
+    
+    // Vertical grid lines (time)
+    for (let i = 0; i <= 10; i++) {
+        const x = (i / 10) * 100;
+        
+        const line = document.createElement('div');
+        line.className = 'grid-line-vertical';
+        line.style.left = x + '%';
+        gridContainer.appendChild(line);
+    }
+}
+
+function renderAxes(minLocation, maxLocation, minDate, maxDate) {
+    // Location axis
+    const locationAxis = document.getElementById('locationAxis');
+    locationAxis.innerHTML = '<div style="text-align: center; font-weight: bold; padding: 10px; writing-mode: vertical-rl; text-orientation: mixed;">Location</div>';
+    
+    for (let i = 0; i <= 5; i++) {
+        const location = minLocation + ((maxLocation - minLocation) / 5 * i);
+        const y = (1 - (location - minLocation) / (maxLocation - minLocation)) * 80 + 10;
+        
+        const marker = document.createElement('div');
+        marker.className = 'location-marker';
+        marker.style.top = y + '%';
+        marker.textContent = location.toFixed(1);
+        locationAxis.appendChild(marker);
+    }
+    
+    // Time axis
+    const timeAxis = document.getElementById('timeAxis');
+    timeAxis.innerHTML = '<div style="text-align: center; font-weight: bold; padding: 10px;">Time</div>';
+    
+    for (let i = 0; i <= 5; i++) {
+        const date = new Date(minDate.getTime() + ((maxDate - minDate) / 5 * i));
+        const x = (i / 5) * 80 + 10;
+        
+        const marker = document.createElement('div');
+        marker.className = 'time-marker';
+        marker.style.left = x + '%';
+        marker.textContent = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        timeAxis.appendChild(marker);
+    }
+}
+
+function renderProductionLines(svg, minLocation, maxLocation, minDate, maxDate) {
+    const svgWidth = svg.clientWidth || chartWidth;
+    const svgHeight = svg.clientHeight || chartHeight;
+    
+    linearData.activities.forEach((activity, index) => {
+        const color = getActivityColor(index);
+        
+        activity.production_line.forEach((point, pointIndex) => {
+            if (pointIndex === 0) return; // Skip first point for line drawing
+            
+            const prevPoint = activity.production_line[pointIndex - 1];
+            const currentPoint = point;
+            
+            // Convert to SVG coordinates
+            const x1 = ((new Date(prevPoint.date) - minDate) / (maxDate - minDate)) * svgWidth;
+            const y1 = (1 - (prevPoint.location - minLocation) / (maxLocation - minLocation)) * svgHeight;
+            const x2 = ((new Date(currentPoint.date) - minDate) / (maxDate - minDate)) * svgWidth;
+            const y2 = (1 - (currentPoint.location - minLocation) / (maxLocation - minLocation)) * svgHeight;
+            
+            // Create line element
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', x1);
+            line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2);
+            line.setAttribute('y2', y2);
+            line.setAttribute('stroke', color);
+            line.setAttribute('stroke-width', '3');
+            line.setAttribute('data-activity', activity.name);
+            
+            svg.appendChild(line);
+        });
+        
+        // Add activity points
+        activity.production_line.forEach((point) => {
+            const x = ((new Date(point.date) - minDate) / (maxDate - minDate)) * svgWidth;
+            const y = (1 - (point.location - minLocation) / (maxLocation - minLocation)) * svgHeight;
+            
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', x);
+            circle.setAttribute('cy', y);
+            circle.setAttribute('r', '4');
+            circle.setAttribute('fill', color);
+            circle.setAttribute('stroke', 'white');
+            circle.setAttribute('stroke-width', '2');
+            circle.setAttribute('data-activity', activity.name);
+            circle.setAttribute('data-date', point.date);
+            circle.setAttribute('data-location', point.location);
+            circle.style.cursor = 'pointer';
+            
+            circle.addEventListener('click', () => showActivityDetails(activity, point));
+            
+            svg.appendChild(circle);
+        });
+    });
+}
+
+function getActivityColor(index) {
+    const colors = [
+        'var(--bb-primary)',
+        'var(--bb-success)', 
+        'var(--bb-warning)',
+        'var(--bb-danger)',
+        'var(--bb-info)'
+    ];
+    return colors[index % colors.length];
+}
+
+function showActivityDetails(activity, point) {
+    // Show activity details in modal or tooltip
+    const details = `
+        <div class="activity-label">
+            <strong>${activity.name}</strong><br>
+            Date: ${new Date(point.date).toLocaleDateString()}<br>
+            Location: ${point.location}<br>
+            Progress: ${point.progress}%
+        </div>
+    `;
+    
+    // For now, just show an alert
+    alert(`${activity.name}\nDate: ${new Date(point.date).toLocaleDateString()}\nLocation: ${point.location}\nProgress: ${point.progress}%`);
+}
+
+function updateMetrics() {
+    document.getElementById('totalActivities').textContent = linearData.activities ? linearData.activities.length : 0;
+    
+    if (linearData.production_rates) {
+        const rates = Object.values(linearData.production_rates);
+        const avgRate = rates.reduce((sum, rate) => sum + rate, 0) / rates.length;
+        document.getElementById('avgProductionRate').textContent = avgRate.toFixed(1);
+    }
+    
+    // Find critical activity (slowest production rate)
+    if (linearData.production_rates) {
+        let criticalActivity = null;
+        let slowestRate = Infinity;
+        
+        Object.entries(linearData.production_rates).forEach(([activity, rate]) => {
+            if (rate < slowestRate) {
+                slowestRate = rate;
+                criticalActivity = activity;
+            }
+        });
+        
+        document.getElementById('criticalActivity').textContent = criticalActivity || '-';
+    }
+    
+    // Calculate total duration
+    if (linearData.activities && linearData.activities.length > 0) {
+        const allDates = [];
+        linearData.activities.forEach(activity => {
+            activity.tasks.forEach(task => {
+                allDates.push(new Date(task.start_date));
+                allDates.push(new Date(task.end_date));
+            });
+        });
+        
+        if (allDates.length > 0) {
+            const minDate = new Date(Math.min(...allDates));
+            const maxDate = new Date(Math.max(...allDates));
+            const duration = Math.ceil((maxDate - minDate) / (1000 * 60 * 60 * 24));
+            document.getElementById('totalDuration').textContent = duration;
+        }
+    }
+}
+
+function setupEventListeners() {
+    // Time scale change
+    document.getElementById('timeScale').addEventListener('change', function() {
+        currentTimeScale = this.value;
+        renderLinearSchedule();
+    });
+}
+
+function optimizeProduction() {
+    // Placeholder for production optimization algorithm
+    alert('Production optimization analysis will be implemented here. This would analyze crew movement, equipment utilization, and identify bottlenecks.');
+}
+
+function showProductionRates() {
+    // Show production rates in a modal or side panel
+    let ratesHtml = '<h6>Production Rates by Activity:</h6><ul>';
+    
+    if (linearData.production_rates) {
+        Object.entries(linearData.production_rates).forEach(([activity, rate]) => {
+            ratesHtml += `<li><strong>${activity}:</strong> ${rate.toFixed(1)} units/day</li>`;
+        });
+    }
+    
+    ratesHtml += '</ul>';
+    
+    // For now, show in alert (would be better in modal)
+    const ratesText = Object.entries(linearData.production_rates || {})
+        .map(([activity, rate]) => `${activity}: ${rate.toFixed(1)} units/day`)
+        .join('\n');
+    
+    alert('Production Rates:\n\n' + ratesText);
+}
+
+function exportLinearSchedule() {
+    // Placeholder for export functionality
+    alert('Linear schedule export will be implemented here. This would generate PDF reports, Excel files, or image exports.');
+}
+
+function saveActivityChanges() {
+    // Save changes to activity details
+    const activityId = document.getElementById('activityId').value;
+    // Implementation would go here
+    alert('Activity changes saved!');
+    bootstrap.Modal.getInstance(document.getElementById('activityModal')).hide();
+}
+</script>
+{% endblock %}

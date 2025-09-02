@@ -1,0 +1,714 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Dashboard - {{ project.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.analytics-container {
+    background: var(--bb-surface);
+    border-radius: 1rem;
+    border: 1px solid var(--bb-border);
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.metric-card {
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.2s ease;
+}
+
+.metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px var(--bb-shadow);
+}
+
+.metric-value {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+}
+
+.metric-value.schedule { color: var(--bb-primary); }
+.metric-value.budget { color: var(--bb-success); }
+.metric-value.resources { color: var(--bb-warning); }
+.metric-value.quality { color: var(--bb-danger); }
+.metric-value.productivity { color: var(--bb-info); }
+.metric-value.safety { color: var(--bb-secondary); }
+
+.metric-label {
+    font-size: 1rem;
+    color: var(--bb-text-light);
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+
+.metric-trend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.metric-trend.positive { color: var(--bb-success); }
+.metric-trend.negative { color: var(--bb-danger); }
+.metric-trend.neutral { color: var(--bb-text-light); }
+
+.chart-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.chart-card {
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 1rem;
+    padding: 1.5rem;
+}
+
+.chart-header {
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.chart-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--bb-text);
+    margin: 0;
+}
+
+.chart-controls {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.chart-container {
+    position: relative;
+    height: 300px;
+}
+
+.progress-bars {
+    space-y: 1rem;
+}
+
+.progress-item {
+    margin-bottom: 1.5rem;
+}
+
+.progress-header {
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.progress-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--bb-text);
+}
+
+.progress-value {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--bb-primary);
+}
+
+.progress-bar-custom {
+    width: 100%;
+    height: 8px;
+    background: var(--bb-border);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+.fill-schedule { background: var(--bb-primary); }
+.fill-budget { background: var(--bb-success); }
+.fill-resources { background: var(--bb-warning); }
+.fill-quality { background: var(--bb-danger); }
+
+.insights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.5rem;
+}
+
+.insight-card {
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 1rem;
+    padding: 1.5rem;
+}
+
+.insight-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.insight-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.insight-icon.risks { background: var(--bb-danger-subtle); color: var(--bb-danger); }
+.insight-icon.opportunities { background: var(--bb-success-subtle); color: var(--bb-success); }
+.insight-icon.recommendations { background: var(--bb-info-subtle); color: var(--bb-info); }
+
+.insight-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--bb-text);
+    margin: 0;
+}
+
+.insight-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.insight-item {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--bb-border);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.insight-item:last-child {
+    border-bottom: none;
+}
+
+.insight-item-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.insight-text {
+    font-size: 0.875rem;
+    color: var(--bb-text);
+    line-height: 1.4;
+}
+
+.export-controls {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+    .chart-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .export-controls {
+        flex-direction: column;
+    }
+    
+    .chart-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+}
+</style>
+
+<!-- Chart.js for visualizations -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Analytics Dashboard</h1>
+        <p class="text-muted mb-0">
+            <i data-feather="bar-chart-2" width="16" height="16" class="me-1"></i>
+            {{ project.name }} - Project Performance & Insights
+        </p>
+    </div>
+    
+    <div class="export-controls">
+        <button class="btn btn-outline-primary" onclick="exportDashboard()">
+            <i data-feather="download" width="16" height="16" class="me-1"></i>
+            Export PDF
+        </button>
+        <button class="btn btn-outline-primary" onclick="exportData()">
+            <i data-feather="database" width="16" height="16" class="me-1"></i>
+            Export Data
+        </button>
+        <button class="btn btn-outline-primary" onclick="refreshDashboard()">
+            <i data-feather="refresh-cw" width="16" height="16" class="me-1"></i>
+            Refresh
+        </button>
+    </div>
+</div>
+
+<!-- Key Performance Metrics -->
+<div class="metrics-grid">
+    <div class="metric-card">
+        <div class="metric-value schedule" id="schedulePerformance">{{ metrics.schedule_performance }}%</div>
+        <div class="metric-label">Schedule Performance</div>
+        <div class="metric-trend {{ 'positive' if metrics.schedule_trend > 0 else 'negative' if metrics.schedule_trend < 0 else 'neutral' }}">
+            <i data-feather="{{ 'trending-up' if metrics.schedule_trend > 0 else 'trending-down' if metrics.schedule_trend < 0 else 'minus' }}" width="16" height="16"></i>
+            {{ metrics.schedule_trend|abs }}% {{ 'vs last period' if metrics.schedule_trend != 0 }}
+        </div>
+    </div>
+    
+    <div class="metric-card">
+        <div class="metric-value budget" id="budgetPerformance">{{ metrics.budget_performance }}%</div>
+        <div class="metric-label">Budget Performance</div>
+        <div class="metric-trend {{ 'positive' if metrics.budget_trend > 0 else 'negative' if metrics.budget_trend < 0 else 'neutral' }}">
+            <i data-feather="{{ 'trending-up' if metrics.budget_trend > 0 else 'trending-down' if metrics.budget_trend < 0 else 'minus' }}" width="16" height="16"></i>
+            {{ metrics.budget_trend|abs }}% {{ 'vs budget' if metrics.budget_trend != 0 }}
+        </div>
+    </div>
+    
+    <div class="metric-card">
+        <div class="metric-value resources" id="resourceUtilization">{{ metrics.resource_utilization }}%</div>
+        <div class="metric-label">Resource Utilization</div>
+        <div class="metric-trend {{ 'positive' if metrics.resource_trend > 0 else 'negative' if metrics.resource_trend < 0 else 'neutral' }}">
+            <i data-feather="{{ 'trending-up' if metrics.resource_trend > 0 else 'trending-down' if metrics.resource_trend < 0 else 'minus' }}" width="16" height="16"></i>
+            {{ metrics.resource_trend|abs }}% {{ 'vs target' if metrics.resource_trend != 0 }}
+        </div>
+    </div>
+    
+    <div class="metric-card">
+        <div class="metric-value quality" id="qualityScore">{{ metrics.quality_score }}%</div>
+        <div class="metric-label">Quality Score</div>
+        <div class="metric-trend {{ 'positive' if metrics.quality_trend > 0 else 'negative' if metrics.quality_trend < 0 else 'neutral' }}">
+            <i data-feather="{{ 'trending-up' if metrics.quality_trend > 0 else 'trending-down' if metrics.quality_trend < 0 else 'minus' }}" width="16" height="16"></i>
+            {{ metrics.quality_trend|abs }}% {{ 'vs last month' if metrics.quality_trend != 0 }}
+        </div>
+    </div>
+    
+    <div class="metric-card">
+        <div class="metric-value productivity" id="productivityIndex">{{ metrics.productivity_index }}</div>
+        <div class="metric-label">Productivity Index</div>
+        <div class="metric-trend {{ 'positive' if metrics.productivity_trend > 0 else 'negative' if metrics.productivity_trend < 0 else 'neutral' }}">
+            <i data-feather="{{ 'trending-up' if metrics.productivity_trend > 0 else 'trending-down' if metrics.productivity_trend < 0 else 'minus' }}" width="16" height="16"></i>
+            {{ metrics.productivity_trend|abs }}% {{ 'improvement' if metrics.productivity_trend > 0 else 'decline' if metrics.productivity_trend < 0 }}
+        </div>
+    </div>
+    
+    <div class="metric-card">
+        <div class="metric-value safety" id="safetyScore">{{ metrics.safety_score }}</div>
+        <div class="metric-label">Safety Score</div>
+        <div class="metric-trend positive">
+            <i data-feather="shield" width="16" height="16"></i>
+            {{ metrics.days_without_incident }} days incident-free
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="chart-grid">
+    <!-- Main Performance Chart -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <h3 class="chart-title">Project Progress Timeline</h3>
+            <div class="chart-controls">
+                <select class="form-select form-select-sm" id="chartTimeframe">
+                    <option value="week">Last 7 Days</option>
+                    <option value="month" selected>Last 30 Days</option>
+                    <option value="quarter">Last 90 Days</option>
+                    <option value="year">Last Year</option>
+                </select>
+            </div>
+        </div>
+        <div class="chart-container">
+            <canvas id="performanceChart"></canvas>
+        </div>
+    </div>
+    
+    <!-- Progress Breakdown -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <h3 class="chart-title">Phase Progress</h3>
+        </div>
+        <div class="progress-bars">
+            {% for phase in project_phases %}
+            <div class="progress-item">
+                <div class="progress-header">
+                    <span class="progress-label">{{ phase.name }}</span>
+                    <span class="progress-value">{{ phase.progress }}%</span>
+                </div>
+                <div class="progress-bar-custom">
+                    <div class="progress-fill fill-{{ loop.cycle('schedule', 'budget', 'resources', 'quality') }}" 
+                         style="width: {{ phase.progress }}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Task Distribution Chart -->
+<div class="chart-card">
+    <div class="chart-header">
+        <h3 class="chart-title">Task Status Distribution</h3>
+        <div class="chart-controls">
+            <button class="btn btn-sm btn-outline-primary" onclick="toggleChartType()">
+                <i data-feather="pie-chart" width="14" height="14"></i>
+                Toggle View
+            </button>
+        </div>
+    </div>
+    <div class="chart-container">
+        <canvas id="taskDistributionChart"></canvas>
+    </div>
+</div>
+
+<!-- AI-Powered Insights -->
+<div class="insights-grid">
+    <!-- Risk Analysis -->
+    <div class="insight-card">
+        <div class="insight-header">
+            <div class="insight-icon risks">
+                <i data-feather="alert-triangle" width="20" height="20"></i>
+            </div>
+            <h4 class="insight-title">Risk Analysis</h4>
+        </div>
+        <ul class="insight-list">
+            {% for risk in ai_insights.risks %}
+            <li class="insight-item">
+                <i data-feather="alert-circle" width="16" height="16" class="insight-item-icon text-danger"></i>
+                <span class="insight-text">{{ risk.description }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    
+    <!-- Opportunities -->
+    <div class="insight-card">
+        <div class="insight-header">
+            <div class="insight-icon opportunities">
+                <i data-feather="trending-up" width="20" height="20"></i>
+            </div>
+            <h4 class="insight-title">Opportunities</h4>
+        </div>
+        <ul class="insight-list">
+            {% for opportunity in ai_insights.opportunities %}
+            <li class="insight-item">
+                <i data-feather="zap" width="16" height="16" class="insight-item-icon text-success"></i>
+                <span class="insight-text">{{ opportunity.description }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    
+    <!-- Recommendations -->
+    <div class="insight-card">
+        <div class="insight-header">
+            <div class="insight-icon recommendations">
+                <i data-feather="lightbulb" width="20" height="20"></i>
+            </div>
+            <h4 class="insight-title">AI Recommendations</h4>
+        </div>
+        <ul class="insight-list">
+            {% for recommendation in ai_insights.recommendations %}
+            <li class="insight-item">
+                <i data-feather="check-circle" width="16" height="16" class="insight-item-icon text-info"></i>
+                <span class="insight-text">{{ recommendation.description }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Dashboard data from server
+const dashboardData = {{ dashboard_data|safe }};
+let performanceChart, taskChart;
+let currentChartType = 'line';
+
+// Initialize dashboard
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCharts();
+    setupEventListeners();
+    feather.replace();
+});
+
+function initializeCharts() {
+    // Performance Timeline Chart
+    const performanceCtx = document.getElementById('performanceChart').getContext('2d');
+    performanceChart = new Chart(performanceCtx, {
+        type: 'line',
+        data: {
+            labels: dashboardData.timeline.labels,
+            datasets: [
+                {
+                    label: 'Schedule Progress',
+                    data: dashboardData.timeline.schedule,
+                    borderColor: 'rgb(var(--bb-primary-rgb))',
+                    backgroundColor: 'rgba(var(--bb-primary-rgb), 0.1)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'Budget Progress',
+                    data: dashboardData.timeline.budget,
+                    borderColor: 'rgb(var(--bb-success-rgb))',
+                    backgroundColor: 'rgba(var(--bb-success-rgb), 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            },
+            plugins: {
+                legend: {
+                    position: 'top'
+                }
+            }
+        }
+    });
+    
+    // Task Distribution Chart
+    const taskCtx = document.getElementById('taskDistributionChart').getContext('2d');
+    taskChart = new Chart(taskCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Completed', 'In Progress', 'Not Started', 'On Hold'],
+            datasets: [{
+                data: [
+                    dashboardData.task_distribution.completed,
+                    dashboardData.task_distribution.in_progress,
+                    dashboardData.task_distribution.not_started,
+                    dashboardData.task_distribution.on_hold
+                ],
+                backgroundColor: [
+                    'rgb(var(--bb-success-rgb))',
+                    'rgb(var(--bb-warning-rgb))',
+                    'rgb(var(--bb-info-rgb))',
+                    'rgb(var(--bb-secondary-rgb))'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+
+function setupEventListeners() {
+    // Chart timeframe change
+    document.getElementById('chartTimeframe').addEventListener('change', function() {
+        updateTimelineChart(this.value);
+    });
+}
+
+function updateTimelineChart(timeframe) {
+    // Fetch new data for the selected timeframe
+    fetch(`/api/reporting/timeline-data?timeframe=${timeframe}`)
+        .then(response => response.json())
+        .then(data => {
+            performanceChart.data.labels = data.labels;
+            performanceChart.data.datasets[0].data = data.schedule;
+            performanceChart.data.datasets[1].data = data.budget;
+            performanceChart.update();
+        })
+        .catch(error => {
+            console.error('Error updating timeline chart:', error);
+        });
+}
+
+function toggleChartType() {
+    if (currentChartType === 'doughnut') {
+        // Switch to bar chart
+        taskChart.destroy();
+        const ctx = document.getElementById('taskDistributionChart').getContext('2d');
+        taskChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Completed', 'In Progress', 'Not Started', 'On Hold'],
+                datasets: [{
+                    label: 'Number of Tasks',
+                    data: [
+                        dashboardData.task_distribution.completed,
+                        dashboardData.task_distribution.in_progress,
+                        dashboardData.task_distribution.not_started,
+                        dashboardData.task_distribution.on_hold
+                    ],
+                    backgroundColor: [
+                        'rgb(var(--bb-success-rgb))',
+                        'rgb(var(--bb-warning-rgb))',
+                        'rgb(var(--bb-info-rgb))',
+                        'rgb(var(--bb-secondary-rgb))'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+        currentChartType = 'bar';
+    } else {
+        // Switch back to doughnut
+        taskChart.destroy();
+        const ctx = document.getElementById('taskDistributionChart').getContext('2d');
+        taskChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Completed', 'In Progress', 'Not Started', 'On Hold'],
+                datasets: [{
+                    data: [
+                        dashboardData.task_distribution.completed,
+                        dashboardData.task_distribution.in_progress,
+                        dashboardData.task_distribution.not_started,
+                        dashboardData.task_distribution.on_hold
+                    ],
+                    backgroundColor: [
+                        'rgb(var(--bb-success-rgb))',
+                        'rgb(var(--bb-warning-rgb))',
+                        'rgb(var(--bb-info-rgb))',
+                        'rgb(var(--bb-secondary-rgb))'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+        currentChartType = 'doughnut';
+    }
+}
+
+function exportDashboard() {
+    // Generate PDF export of the dashboard
+    window.print();
+}
+
+function exportData() {
+    // Export dashboard data as Excel/CSV
+    fetch('/api/reporting/export-data', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name=csrf-token]').getAttribute('content')
+        },
+        body: JSON.stringify({
+            project_id: {{ project.id }},
+            format: 'excel'
+        })
+    })
+    .then(response => response.blob())
+    .then(blob => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${project.name}_analytics_${new Date().toISOString().split('T')[0]}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+    })
+    .catch(error => {
+        showAlert('Error exporting data: ' + error.message, 'danger');
+    });
+}
+
+function refreshDashboard() {
+    location.reload();
+}
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.top = '20px';
+    alertDiv.style.right = '20px';
+    alertDiv.style.zIndex = '9999';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+
+// Real-time updates every 30 seconds
+setInterval(() => {
+    fetch(`/api/reporting/live-metrics?project_id={{ project.id }}`)
+        .then(response => response.json())
+        .then(data => {
+            // Update key metrics without full page reload
+            document.getElementById('schedulePerformance').textContent = data.schedule_performance + '%';
+            document.getElementById('budgetPerformance').textContent = data.budget_performance + '%';
+            document.getElementById('resourceUtilization').textContent = data.resource_utilization + '%';
+            document.getElementById('qualityScore').textContent = data.quality_score + '%';
+            document.getElementById('productivityIndex').textContent = data.productivity_index;
+            document.getElementById('safetyScore').textContent = data.safety_score;
+        })
+        .catch(error => {
+            console.log('Live update failed:', error);
+        });
+}, 30000);
+</script>
+{% endblock %}

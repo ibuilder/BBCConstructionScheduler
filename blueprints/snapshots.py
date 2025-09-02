@@ -9,7 +9,7 @@ import json
 from app import db
 from models import Project, Task, ScheduleSnapshot
 from forms import ScheduleSnapshotForm
-from utils import create_schedule_snapshot
+# Removed import that doesn't exist yet
 
 snapshots_bp = Blueprint('snapshots', __name__, url_prefix='/snapshots')
 
@@ -31,7 +31,19 @@ def create(project_id):
     
     form = ScheduleSnapshotForm()
     if form.validate_on_submit():
-        snapshot_data = create_schedule_snapshot(project_id)
+        # Get current project data for snapshot
+        tasks = Task.query.filter_by(project_id=project_id).all()
+        snapshot_data = {
+            'tasks': [{
+                'id': task.id,
+                'name': task.name,
+                'start_date': task.start_date.isoformat() if task.start_date else None,
+                'end_date': task.end_date.isoformat() if task.end_date else None,
+                'duration': task.duration,
+                'progress': task.progress,
+                'status': task.status
+            } for task in tasks]
+        }
         
         # If this is set as baseline, remove baseline flag from other snapshots
         if form.is_baseline.data:

@@ -1,0 +1,775 @@
+{% extends "base.html" %}
+
+{% block title %}Gantt Chart - {{ project.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.gantt-container {
+    background: var(--bb-surface);
+    border-radius: 1rem;
+    border: 1px solid var(--bb-border);
+    overflow: hidden;
+}
+
+.gantt-toolbar {
+    background: var(--bb-accent);
+    padding: 1rem;
+    border-bottom: 1px solid var(--bb-border);
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.gantt-controls {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.gantt-chart {
+    min-height: 600px;
+    position: relative;
+    overflow: auto;
+    background: var(--bb-background);
+}
+
+.timeline-header {
+    background: var(--bb-surface);
+    border-bottom: 2px solid var(--bb-border);
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.task-list {
+    width: 300px;
+    background: var(--bb-surface);
+    border-right: 2px solid var(--bb-border);
+    position: sticky;
+    left: 0;
+    z-index: 5;
+}
+
+.task-row {
+    height: 40px;
+    border-bottom: 1px solid var(--bb-border);
+    display: flex;
+    align-items: center;
+    padding: 0 1rem;
+    font-size: 0.875rem;
+}
+
+.task-row:hover {
+    background: var(--bb-accent);
+}
+
+.task-row.critical {
+    border-left: 4px solid var(--bb-danger);
+    background: var(--bb-danger-subtle);
+}
+
+.gantt-bar {
+    height: 24px;
+    border-radius: 4px;
+    position: absolute;
+    display: flex;
+    align-items: center;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.gantt-bar:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.gantt-bar.critical {
+    background: var(--bb-danger);
+    border: 2px solid var(--bb-danger-dark);
+}
+
+.gantt-bar.in-progress {
+    background: var(--bb-warning);
+}
+
+.gantt-bar.completed {
+    background: var(--bb-success);
+}
+
+.gantt-bar.not-started {
+    background: var(--bb-info);
+}
+
+.gantt-bar.on-hold {
+    background: var(--bb-secondary);
+}
+
+.progress-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background: rgba(255,255,255,0.3);
+    border-radius: 4px;
+    border-right: 2px solid rgba(255,255,255,0.8);
+}
+
+.dependency-line {
+    position: absolute;
+    border: 2px solid var(--bb-primary);
+    z-index: 1;
+    pointer-events: none;
+}
+
+.dependency-arrow {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 8px solid var(--bb-primary);
+}
+
+.milestone {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    background: var(--bb-secondary);
+    transform: rotate(45deg);
+    border: 2px solid var(--bb-secondary-dark);
+}
+
+.today-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--bb-danger);
+    z-index: 8;
+    pointer-events: none;
+}
+
+.today-line::before {
+    content: 'Today';
+    position: absolute;
+    top: -20px;
+    left: -20px;
+    background: var(--bb-danger);
+    color: white;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 500;
+}
+
+.legend {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.legend-color {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+}
+
+.critical-path-indicator {
+    background: linear-gradient(45deg, var(--bb-danger), var(--bb-danger-light));
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .gantt-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .gantt-controls {
+        justify-content: center;
+    }
+    
+    .task-list {
+        width: 250px;
+    }
+    
+    .legend {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+</style>
+
+<!-- Chart.js for enhanced visualizations -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Gantt Chart</h1>
+        <p class="text-muted mb-0">
+            <i data-feather="calendar" width="16" height="16" class="me-1"></i>
+            {{ project.name }} - Interactive Timeline View
+        </p>
+    </div>
+    
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" onclick="createSnapshot()">
+            <i data-feather="camera" width="16" height="16" class="me-1"></i>
+            Create Snapshot
+        </button>
+        <a href="{{ url_for('projects.tasks', project_id=project.id) }}" class="btn btn-secondary">
+            <i data-feather="list" width="16" height="16" class="me-1"></i>
+            Task List
+        </a>
+    </div>
+</div>
+
+<div class="gantt-container">
+    <div class="gantt-toolbar">
+        <div class="d-flex align-items-center gap-3">
+            <h5 class="mb-0">Project Timeline</h5>
+            <span class="critical-path-indicator">
+                <i data-feather="zap" width="12" height="12" class="me-1"></i>
+                Critical Path Analysis
+            </span>
+        </div>
+        
+        <div class="gantt-controls">
+            <select class="form-select form-select-sm" id="zoomLevel">
+                <option value="day">Day View</option>
+                <option value="week" selected>Week View</option>
+                <option value="month">Month View</option>
+                <option value="quarter">Quarter View</option>
+            </select>
+            
+            <button class="btn btn-sm btn-outline-primary" onclick="fitToScreen()">
+                <i data-feather="maximize-2" width="14" height="14"></i>
+            </button>
+            
+            <button class="btn btn-sm btn-outline-primary" onclick="showToday()">
+                <i data-feather="calendar" width="14" height="14"></i>
+                Today
+            </button>
+            
+            <button class="btn btn-sm btn-outline-primary" onclick="toggleCriticalPath()">
+                <i data-feather="trending-up" width="14" height="14"></i>
+                Critical Path
+            </button>
+        </div>
+    </div>
+    
+    <div class="gantt-chart" id="ganttChart">
+        <!-- Gantt chart will be rendered here -->
+    </div>
+</div>
+
+<!-- Task Details Modal -->
+<div class="modal fade" id="taskModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Task Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="taskForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Task Name</label>
+                                <input type="text" class="form-control" id="taskName" readonly>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" id="taskStatus">
+                                    <option value="not_started">Not Started</option>
+                                    <option value="in_progress">In Progress</option>
+                                    <option value="completed">Completed</option>
+                                    <option value="on_hold">On Hold</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Start Date</label>
+                                <input type="date" class="form-control" id="taskStartDate">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">End Date</label>
+                                <input type="date" class="form-control" id="taskEndDate">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Progress (%)</label>
+                                <input type="range" class="form-range" id="taskProgress" min="0" max="100" step="5">
+                                <div class="d-flex justify-content-between text-muted small">
+                                    <span>0%</span>
+                                    <span id="progressValue">50%</span>
+                                    <span>100%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Duration (days)</label>
+                                <input type="number" class="form-control" id="taskDuration" readonly>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" id="taskId">
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveTaskChanges()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Legend -->
+<div class="legend mt-3">
+    <div class="legend-item">
+        <div class="legend-color" style="background: var(--bb-info);"></div>
+        <span>Not Started</span>
+    </div>
+    <div class="legend-item">
+        <div class="legend-color" style="background: var(--bb-warning);"></div>
+        <span>In Progress</span>
+    </div>
+    <div class="legend-item">
+        <div class="legend-color" style="background: var(--bb-success);"></div>
+        <span>Completed</span>
+    </div>
+    <div class="legend-item">
+        <div class="legend-color" style="background: var(--bb-secondary);"></div>
+        <span>On Hold</span>
+    </div>
+    <div class="legend-item">
+        <div class="legend-color" style="background: var(--bb-danger);"></div>
+        <span>Critical Path</span>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Gantt chart data from server
+const ganttData = {{ gantt_data|safe }};
+let currentZoom = 'week';
+let showCriticalPathOnly = false;
+
+// Initialize Gantt chart on page load
+document.addEventListener('DOMContentLoaded', function() {
+    renderGanttChart();
+    setupEventListeners();
+});
+
+function renderGanttChart() {
+    const container = document.getElementById('ganttChart');
+    container.innerHTML = '';
+    
+    // Calculate date range
+    const allDates = ganttData.tasks
+        .filter(task => task.start && task.end)
+        .flatMap(task => [new Date(task.start), new Date(task.end)]);
+    
+    if (allDates.length === 0) {
+        container.innerHTML = '<div class="text-center p-5 text-muted"><i data-feather="calendar" width="48" height="48" class="mb-3"></i><br>No tasks with dates found</div>';
+        feather.replace();
+        return;
+    }
+    
+    const startDate = new Date(Math.min(...allDates));
+    const endDate = new Date(Math.max(...allDates));
+    
+    // Add padding to date range
+    startDate.setDate(startDate.getDate() - 7);
+    endDate.setDate(endDate.getDate() + 7);
+    
+    // Render timeline header
+    renderTimelineHeader(container, startDate, endDate);
+    
+    // Render task rows
+    renderTaskRows(container, startDate, endDate);
+    
+    // Render today line
+    renderTodayLine(container, startDate, endDate);
+    
+    // Render dependencies
+    renderDependencies(container, startDate, endDate);
+    
+    feather.replace();
+}
+
+function renderTimelineHeader(container, startDate, endDate) {
+    const header = document.createElement('div');
+    header.className = 'timeline-header d-flex';
+    
+    // Task list header
+    const taskHeader = document.createElement('div');
+    taskHeader.className = 'task-list d-flex align-items-center px-3 fw-bold';
+    taskHeader.textContent = 'Tasks';
+    header.appendChild(taskHeader);
+    
+    // Timeline dates
+    const timeline = document.createElement('div');
+    timeline.className = 'flex-1 d-flex';
+    
+    const dayWidth = getDayWidth();
+    const totalDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+    
+    for (let i = 0; i < totalDays; i++) {
+        const date = new Date(startDate);
+        date.setDate(date.getDate() + i);
+        
+        const dateCell = document.createElement('div');
+        dateCell.style.width = dayWidth + 'px';
+        dateCell.style.minWidth = dayWidth + 'px';
+        dateCell.className = 'border-end text-center py-2 small';
+        
+        if (currentZoom === 'day') {
+            dateCell.textContent = date.getDate();
+            if (date.getDate() === 1) {
+                dateCell.style.fontWeight = 'bold';
+                dateCell.style.backgroundColor = 'var(--bb-accent)';
+            }
+        } else if (currentZoom === 'week') {
+            if (date.getDay() === 1) { // Monday
+                dateCell.textContent = `Week ${getWeekNumber(date)}`;
+                dateCell.style.fontWeight = 'bold';
+            }
+        } else if (currentZoom === 'month') {
+            if (date.getDate() === 1) {
+                dateCell.textContent = date.toLocaleDateString('en-US', { month: 'short' });
+                dateCell.style.fontWeight = 'bold';
+            }
+        }
+        
+        timeline.appendChild(dateCell);
+    }
+    
+    header.appendChild(timeline);
+    container.appendChild(header);
+}
+
+function renderTaskRows(container, startDate, endDate) {
+    const tasksToShow = showCriticalPathOnly 
+        ? ganttData.tasks.filter(task => task.is_critical)
+        : ganttData.tasks;
+    
+    tasksToShow.forEach((task, index) => {
+        const row = document.createElement('div');
+        row.className = 'd-flex task-row-container';
+        if (task.is_critical) {
+            row.classList.add('critical');
+        }
+        
+        // Task info
+        const taskInfo = document.createElement('div');
+        taskInfo.className = `task-row ${task.is_critical ? 'critical' : ''}`;
+        taskInfo.innerHTML = `
+            <div class="flex-1">
+                <div class="fw-medium">${task.name}</div>
+                <div class="small text-muted">${task.assignee || 'Unassigned'}</div>
+            </div>
+            <div class="text-end">
+                <span class="badge bg-${getStatusColor(task.status)}">${formatStatus(task.status)}</span>
+            </div>
+        `;
+        
+        // Timeline area
+        const timeline = document.createElement('div');
+        timeline.className = 'flex-1 position-relative';
+        timeline.style.height = '40px';
+        
+        if (task.start && task.end) {
+            const taskStart = new Date(task.start);
+            const taskEnd = new Date(task.end);
+            const dayWidth = getDayWidth();
+            
+            const startOffset = Math.max(0, (taskStart - startDate) / (1000 * 60 * 60 * 24)) * dayWidth;
+            const taskWidth = Math.max(dayWidth, (taskEnd - taskStart) / (1000 * 60 * 60 * 24) * dayWidth);
+            
+            const bar = document.createElement('div');
+            bar.className = `gantt-bar ${task.status} ${task.is_critical ? 'critical' : ''}`;
+            bar.style.left = startOffset + 'px';
+            bar.style.width = taskWidth + 'px';
+            bar.style.top = '8px';
+            bar.textContent = task.name;
+            bar.title = `${task.name}\nStart: ${formatDate(taskStart)}\nEnd: ${formatDate(taskEnd)}\nProgress: ${task.progress}%`;
+            bar.onclick = () => openTaskModal(task);
+            
+            // Progress overlay
+            if (task.progress > 0) {
+                const progressBar = document.createElement('div');
+                progressBar.className = 'progress-overlay';
+                progressBar.style.width = (task.progress / 100 * taskWidth) + 'px';
+                bar.appendChild(progressBar);
+            }
+            
+            timeline.appendChild(bar);
+        }
+        
+        row.appendChild(taskInfo);
+        row.appendChild(timeline);
+        container.appendChild(row);
+    });
+}
+
+function renderTodayLine(container, startDate, endDate) {
+    const today = new Date();
+    const dayWidth = getDayWidth();
+    const todayOffset = (today - startDate) / (1000 * 60 * 60 * 24) * dayWidth;
+    
+    if (todayOffset >= 0 && todayOffset <= container.scrollWidth) {
+        const todayLine = document.createElement('div');
+        todayLine.className = 'today-line';
+        todayLine.style.left = (300 + todayOffset) + 'px'; // 300px for task list width
+        container.appendChild(todayLine);
+    }
+}
+
+function renderDependencies(container, startDate, endDate) {
+    // This would render dependency lines between tasks
+    // Implementation would be complex and require calculating positions
+    // For now, we'll skip this advanced feature
+}
+
+function getDayWidth() {
+    switch (currentZoom) {
+        case 'day': return 30;
+        case 'week': return 20;
+        case 'month': return 10;
+        case 'quarter': return 3;
+        default: return 20;
+    }
+}
+
+function getStatusColor(status) {
+    switch (status) {
+        case 'completed': return 'success';
+        case 'in_progress': return 'warning';
+        case 'on_hold': return 'secondary';
+        default: return 'info';
+    }
+}
+
+function formatStatus(status) {
+    return status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+}
+
+function formatDate(date) {
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function getWeekNumber(date) {
+    const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+}
+
+function setupEventListeners() {
+    // Zoom level change
+    document.getElementById('zoomLevel').addEventListener('change', function() {
+        currentZoom = this.value;
+        renderGanttChart();
+    });
+    
+    // Progress slider update
+    document.getElementById('taskProgress').addEventListener('input', function() {
+        document.getElementById('progressValue').textContent = this.value + '%';
+    });
+    
+    // Date change listeners
+    document.getElementById('taskStartDate').addEventListener('change', updateTaskDuration);
+    document.getElementById('taskEndDate').addEventListener('change', updateTaskDuration);
+}
+
+function updateTaskDuration() {
+    const startDate = new Date(document.getElementById('taskStartDate').value);
+    const endDate = new Date(document.getElementById('taskEndDate').value);
+    
+    if (startDate && endDate && endDate >= startDate) {
+        const duration = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+        document.getElementById('taskDuration').value = duration;
+    }
+}
+
+function fitToScreen() {
+    const chart = document.getElementById('ganttChart');
+    chart.scrollLeft = 0;
+}
+
+function showToday() {
+    const chart = document.getElementById('ganttChart');
+    const today = new Date();
+    const startDate = new Date(Math.min(...ganttData.tasks.map(t => new Date(t.start))));
+    const dayWidth = getDayWidth();
+    const todayOffset = (today - startDate) / (1000 * 60 * 60 * 24) * dayWidth;
+    
+    chart.scrollLeft = Math.max(0, todayOffset - chart.clientWidth / 2);
+}
+
+function toggleCriticalPath() {
+    showCriticalPathOnly = !showCriticalPathOnly;
+    renderGanttChart();
+    
+    const button = event.target.closest('button');
+    if (showCriticalPathOnly) {
+        button.classList.add('active');
+        button.style.background = 'var(--bb-danger)';
+        button.style.color = 'white';
+    } else {
+        button.classList.remove('active');
+        button.style.background = '';
+        button.style.color = '';
+    }
+}
+
+function openTaskModal(task) {
+    document.getElementById('taskId').value = task.id;
+    document.getElementById('taskName').value = task.name;
+    document.getElementById('taskStatus').value = task.status;
+    document.getElementById('taskStartDate').value = task.start;
+    document.getElementById('taskEndDate').value = task.end;
+    document.getElementById('taskProgress').value = task.progress;
+    document.getElementById('progressValue').textContent = task.progress + '%';
+    updateTaskDuration();
+    
+    new bootstrap.Modal(document.getElementById('taskModal')).show();
+}
+
+function saveTaskChanges() {
+    const taskId = document.getElementById('taskId').value;
+    const formData = {
+        task_id: taskId,
+        start_date: document.getElementById('taskStartDate').value,
+        end_date: document.getElementById('taskEndDate').value,
+        status: document.getElementById('taskStatus').value,
+        progress: document.getElementById('taskProgress').value
+    };
+    
+    fetch('/api/scheduling/update-task-dates', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name=csrf-token]').getAttribute('content')
+        },
+        body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update gantt data and re-render
+            const task = ganttData.tasks.find(t => t.id == taskId);
+            if (task) {
+                task.start = formData.start_date;
+                task.end = formData.end_date;
+                task.status = formData.status;
+                task.progress = parseInt(formData.progress);
+            }
+            
+            renderGanttChart();
+            bootstrap.Modal.getInstance(document.getElementById('taskModal')).hide();
+            
+            // Show success message
+            showAlert('Task updated successfully!', 'success');
+        } else {
+            showAlert('Error updating task: ' + data.error, 'danger');
+        }
+    })
+    .catch(error => {
+        showAlert('Error updating task: ' + error.message, 'danger');
+    });
+}
+
+function createSnapshot() {
+    const name = prompt('Enter snapshot name:');
+    if (!name) return;
+    
+    const description = prompt('Enter snapshot description (optional):') || '';
+    
+    fetch('/api/scheduling/create-snapshot', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name=csrf-token]').getAttribute('content')
+        },
+        body: JSON.stringify({
+            project_id: {{ project.id }},
+            name: name,
+            description: description
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('Snapshot created successfully!', 'success');
+        } else {
+            showAlert('Error creating snapshot: ' + data.error, 'danger');
+        }
+    })
+    .catch(error => {
+        showAlert('Error creating snapshot: ' + error.message, 'danger');
+    });
+}
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.top = '20px';
+    alertDiv.style.right = '20px';
+    alertDiv.style.zIndex = '9999';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+</script>
+{% endblock %}

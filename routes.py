@@ -7,7 +7,7 @@ import json
 from app import app, db, login_manager
 from models import *
 from forms import *
-from utils import calculate_task_costs, create_schedule_snapshot, restore_schedule_snapshot
+# Utility functions moved to blueprints
 
 @login_manager.user_loader
 def load_user(user_id):

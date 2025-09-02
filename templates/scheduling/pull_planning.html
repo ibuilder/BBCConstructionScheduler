@@ -1,0 +1,852 @@
+{% extends "base.html" %}
+
+{% block title %}Pull Planning - {{ project.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.pull-planning-container {
+    background: var(--bb-surface);
+    border-radius: 1rem;
+    border: 1px solid var(--bb-border);
+    overflow: hidden;
+}
+
+.pull-toolbar {
+    background: var(--bb-accent);
+    padding: 1rem;
+    border-bottom: 1px solid var(--bb-border);
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.planning-board {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 1rem;
+    padding: 1rem;
+    min-height: 600px;
+}
+
+.planning-column {
+    background: var(--bb-background);
+    border: 2px solid var(--bb-border);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    min-height: 500px;
+}
+
+.planning-column.constraints {
+    border-color: var(--bb-danger);
+    background: var(--bb-danger-subtle);
+}
+
+.planning-column.can-do {
+    border-color: var(--bb-warning);
+    background: var(--bb-warning-subtle);
+}
+
+.planning-column.will-do {
+    border-color: var(--bb-info);
+    background: var(--bb-info-subtle);
+}
+
+.planning-column.did-do {
+    border-color: var(--bb-success);
+    background: var(--bb-success-subtle);
+}
+
+.column-header {
+    text-align: center;
+    font-weight: bold;
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    color: white;
+}
+
+.column-header.constraints { background: var(--bb-danger); }
+.column-header.can-do { background: var(--bb-warning); }
+.column-header.will-do { background: var(--bb-info); }
+.column-header.did-do { background: var(--bb-success); }
+
+.task-card {
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    cursor: move;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.task-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px var(--bb-shadow);
+}
+
+.task-card.dragging {
+    opacity: 0.5;
+    transform: rotate(5deg);
+}
+
+.task-title {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--bb-text);
+}
+
+.task-meta {
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    font-size: 0.75rem;
+    color: var(--bb-text-light);
+    margin-bottom: 0.5rem;
+}
+
+.task-assignee {
+    background: var(--bb-accent);
+    padding: 0.25rem 0.5rem;
+    border-radius: 1rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+}
+
+.task-duration {
+    background: var(--bb-secondary);
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 1rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+}
+
+.constraint-list {
+    margin-top: 0.5rem;
+}
+
+.constraint-item {
+    background: var(--bb-danger-subtle);
+    border: 1px solid var(--bb-danger);
+    border-radius: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--bb-danger-dark);
+}
+
+.add-constraint-btn {
+    width: 100%;
+    border: 2px dashed var(--bb-border);
+    background: transparent;
+    padding: 0.5rem;
+    border-radius: 0.25rem;
+    color: var(--bb-text-light);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.add-constraint-btn:hover {
+    border-color: var(--bb-primary);
+    color: var(--bb-primary);
+    background: var(--bb-primary-subtle);
+}
+
+.drop-zone {
+    min-height: 100px;
+    border: 2px dashed transparent;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    text-align: center;
+    color: var(--bb-text-light);
+    transition: all 0.2s ease;
+}
+
+.drop-zone.drag-over {
+    border-color: var(--bb-primary);
+    background: var(--bb-primary-subtle);
+    color: var(--bb-primary);
+}
+
+.phase-header {
+    background: var(--bb-primary);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    margin-bottom: 1rem;
+    font-weight: 600;
+}
+
+.metrics-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.metric-card-pull {
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    text-align: center;
+}
+
+.metric-value-pull {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--bb-primary);
+    margin-bottom: 0.25rem;
+}
+
+.metric-label-pull {
+    font-size: 0.875rem;
+    color: var(--bb-text-light);
+    font-weight: 500;
+}
+
+.constraint-types {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+}
+
+.constraint-type {
+    background: var(--bb-secondary);
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.constraint-type:hover {
+    background: var(--bb-secondary-dark);
+    transform: translateY(-1px);
+}
+
+.planning-controls {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+    .planning-board {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .planning-board {
+        grid-template-columns: 1fr;
+    }
+    
+    .pull-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .metrics-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Pull Planning</h1>
+        <p class="text-muted mb-0">
+            <i data-feather="check-circle" width="16" height="16" class="me-1"></i>
+            {{ project.name }} - Last Planner System
+        </p>
+    </div>
+    
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" onclick="savePlanningState()">
+            <i data-feather="save" width="16" height="16" class="me-1"></i>
+            Save State
+        </button>
+        <button class="btn btn-outline-primary" onclick="generateCommitments()">
+            <i data-feather="target" width="16" height="16" class="me-1"></i>
+            Weekly Commitments
+        </button>
+        <a href="{{ url_for('scheduling.gantt_chart', project_id=project.id) }}" class="btn btn-secondary">
+            <i data-feather="bar-chart" width="16" height="16" class="me-1"></i>
+            Gantt View
+        </a>
+    </div>
+</div>
+
+<!-- Metrics Dashboard -->
+<div class="metrics-row">
+    <div class="metric-card-pull">
+        <div class="metric-value-pull" id="totalTasks">0</div>
+        <div class="metric-label-pull">Total Tasks</div>
+    </div>
+    <div class="metric-card-pull">
+        <div class="metric-value-pull" id="constrainedTasks">0</div>
+        <div class="metric-label-pull">Constrained</div>
+    </div>
+    <div class="metric-card-pull">
+        <div class="metric-value-pull" id="readyTasks">0</div>
+        <div class="metric-label-pull">Ready to Go</div>
+    </div>
+    <div class="metric-card-pull">
+        <div class="metric-value-pull" id="committedTasks">0</div>
+        <div class="metric-label-pull">Committed</div>
+    </div>
+    <div class="metric-card-pull">
+        <div class="metric-value-pull" id="completedTasks">0</div>
+        <div class="metric-label-pull">Completed</div>
+    </div>
+    <div class="metric-card-pull">
+        <div class="metric-value-pull" id="reliabilityScore">0%</div>
+        <div class="metric-label-pull">Plan Reliability</div>
+    </div>
+</div>
+
+<div class="pull-planning-container">
+    <div class="pull-toolbar">
+        <div class="d-flex align-items-center gap-3">
+            <h5 class="mb-0">Last Planner System</h5>
+            <span class="badge bg-info">
+                <i data-feather="layers" width="12" height="12" class="me-1"></i>
+                Phase-Based Planning
+            </span>
+        </div>
+        
+        <div class="planning-controls">
+            <select class="form-select form-select-sm" id="phaseFilter">
+                <option value="">All Phases</option>
+                {% for phase_id, phase_tasks in phase_data.items() %}
+                <option value="{{ phase_id }}">Phase {{ phase_id }}</option>
+                {% endfor %}
+            </select>
+            
+            <button class="btn btn-sm btn-outline-primary" onclick="toggleConstraintTypes()">
+                <i data-feather="filter" width="14" height="14"></i>
+                Constraints
+            </button>
+            
+            <button class="btn btn-sm btn-outline-primary" onclick="refreshBoard()">
+                <i data-feather="refresh-cw" width="14" height="14"></i>
+                Refresh
+            </button>
+        </div>
+    </div>
+    
+    <!-- Pull Planning Board -->
+    <div class="planning-board" id="planningBoard">
+        <!-- Constraints Column -->
+        <div class="planning-column constraints" data-status="constraints">
+            <div class="column-header constraints">
+                <i data-feather="alert-triangle" width="16" height="16" class="me-1"></i>
+                Constraints
+            </div>
+            <div class="drop-zone" id="constraintsZone">
+                <p class="mb-2">Tasks with constraints preventing start</p>
+                <div id="constraintsList"></div>
+            </div>
+        </div>
+        
+        <!-- Can Do Column -->
+        <div class="planning-column can-do" data-status="can-do">
+            <div class="column-header can-do">
+                <i data-feather="check-square" width="16" height="16" class="me-1"></i>
+                Can Do
+            </div>
+            <div class="drop-zone" id="canDoZone">
+                <p class="mb-2">Tasks ready to start - constraints removed</p>
+                <div id="canDoList"></div>
+            </div>
+        </div>
+        
+        <!-- Will Do Column -->
+        <div class="planning-column will-do" data-status="will-do">
+            <div class="column-header will-do">
+                <i data-feather="target" width="16" height="16" class="me-1"></i>
+                Will Do
+            </div>
+            <div class="drop-zone" id="willDoZone">
+                <p class="mb-2">Committed tasks for this planning period</p>
+                <div id="willDoList"></div>
+            </div>
+        </div>
+        
+        <!-- Did Do Column -->
+        <div class="planning-column did-do" data-status="did-do">
+            <div class="column-header did-do">
+                <i data-feather="check-circle" width="16" height="16" class="me-1"></i>
+                Did Do
+            </div>
+            <div class="drop-zone" id="didDoZone">
+                <p class="mb-2">Completed tasks</p>
+                <div id="didDoList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Common Constraint Types -->
+<div class="constraint-types" id="constraintTypes" style="display: none;">
+    <h6>Common Constraints:</h6>
+    <span class="constraint-type" onclick="addConstraint('Material Delivery')">Material Delivery</span>
+    <span class="constraint-type" onclick="addConstraint('Resource Availability')">Resource Availability</span>
+    <span class="constraint-type" onclick="addConstraint('Permit Approval')">Permit Approval</span>
+    <span class="constraint-type" onclick="addConstraint('Weather Conditions')">Weather Conditions</span>
+    <span class="constraint-type" onclick="addConstraint('Predecessor Work')">Predecessor Work</span>
+    <span class="constraint-type" onclick="addConstraint('Design Information')">Design Information</span>
+    <span class="constraint-type" onclick="addConstraint('Equipment Access')">Equipment Access</span>
+    <span class="constraint-type" onclick="addConstraint('Quality Inspection')">Quality Inspection</span>
+</div>
+
+<!-- Task Detail Modal -->
+<div class="modal fade" id="taskDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Task Planning Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="mb-3">
+                            <label class="form-label">Task Name</label>
+                            <input type="text" class="form-control" id="modalTaskName" readonly>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="modalTaskStatus">
+                                <option value="constraints">Has Constraints</option>
+                                <option value="can-do">Can Do</option>
+                                <option value="will-do">Will Do</option>
+                                <option value="did-do">Did Do</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Constraints</label>
+                    <div id="modalConstraintsList" class="mb-2"></div>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="newConstraint" placeholder="Add new constraint">
+                        <button class="btn btn-outline-primary" onclick="addModalConstraint()">
+                            <i data-feather="plus" width="16" height="16"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Planned Start</label>
+                            <input type="date" class="form-control" id="modalPlannedStart">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Planned Finish</label>
+                            <input type="date" class="form-control" id="modalPlannedFinish">
+                        </div>
+                    </div>
+                </div>
+                
+                <input type="hidden" id="modalTaskId">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveTaskPlanningDetails()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Pull planning data from server
+const phaseData = {{ phase_data|safe }};
+let currentTasks = [];
+let selectedTaskId = null;
+
+// Initialize pull planning board
+document.addEventListener('DOMContentLoaded', function() {
+    loadTasks();
+    setupDragAndDrop();
+    updateMetrics();
+    feather.replace();
+});
+
+function loadTasks() {
+    currentTasks = [];
+    
+    // Flatten phase data into a single task list
+    Object.entries(phaseData).forEach(([phaseId, phaseTasks]) => {
+        Object.entries(phaseTasks).forEach(([status, tasks]) => {
+            tasks.forEach(task => {
+                currentTasks.push({
+                    ...task,
+                    phase_id: phaseId,
+                    pull_status: status
+                });
+            });
+        });
+    });
+    
+    renderTaskCards();
+}
+
+function renderTaskCards() {
+    // Clear all columns
+    ['constraintsList', 'canDoList', 'willDoList', 'didDoList'].forEach(listId => {
+        document.getElementById(listId).innerHTML = '';
+    });
+    
+    currentTasks.forEach(task => {
+        const card = createTaskCard(task);
+        
+        switch(task.pull_status) {
+            case 'constraints':
+                document.getElementById('constraintsList').appendChild(card);
+                break;
+            case 'can-do':
+                document.getElementById('canDoList').appendChild(card);
+                break;
+            case 'will-do':
+                document.getElementById('willDoList').appendChild(card);
+                break;
+            case 'did-do':
+                document.getElementById('didDoList').appendChild(card);
+                break;
+        }
+    });
+}
+
+function createTaskCard(task) {
+    const card = document.createElement('div');
+    card.className = 'task-card';
+    card.draggable = true;
+    card.dataset.taskId = task.id;
+    card.dataset.status = task.pull_status;
+    
+    const constraintsHtml = (task.constraints || []).map(constraint => 
+        `<div class="constraint-item">${constraint}</div>`
+    ).join('');
+    
+    card.innerHTML = `
+        <div class="task-title">${task.name}</div>
+        <div class="task-meta">
+            <span class="task-assignee">${task.assignee || 'Unassigned'}</span>
+            <span class="task-duration">${task.duration || 0}d</span>
+        </div>
+        ${constraintsHtml ? `<div class="constraint-list">${constraintsHtml}</div>` : ''}
+    `;
+    
+    // Add click event to open modal
+    card.addEventListener('click', () => openTaskDetailModal(task));
+    
+    return card;
+}
+
+function setupDragAndDrop() {
+    // Add dragstart event to all task cards
+    document.addEventListener('dragstart', function(e) {
+        if (e.target.classList.contains('task-card')) {
+            e.target.classList.add('dragging');
+            e.dataTransfer.setData('text/plain', e.target.dataset.taskId);
+        }
+    });
+    
+    document.addEventListener('dragend', function(e) {
+        if (e.target.classList.contains('task-card')) {
+            e.target.classList.remove('dragging');
+        }
+    });
+    
+    // Add drop zones
+    document.querySelectorAll('.drop-zone').forEach(zone => {
+        zone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            this.classList.add('drag-over');
+        });
+        
+        zone.addEventListener('dragleave', function(e) {
+            this.classList.remove('drag-over');
+        });
+        
+        zone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.classList.remove('drag-over');
+            
+            const taskId = e.dataTransfer.getData('text/plain');
+            const newStatus = this.closest('.planning-column').dataset.status;
+            
+            moveTask(taskId, newStatus);
+        });
+    });
+}
+
+function moveTask(taskId, newStatus) {
+    const task = currentTasks.find(t => t.id == taskId);
+    if (!task) return;
+    
+    const oldStatus = task.pull_status;
+    task.pull_status = newStatus;
+    
+    // Update pull planning fields based on new status
+    task.can_do = newStatus !== 'constraints';
+    task.will_do = newStatus === 'will-do' || newStatus === 'did-do';
+    task.did_do = newStatus === 'did-do';
+    
+    // Send update to server
+    fetch('/api/scheduling/update-pull-planning', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name=csrf-token]').getAttribute('content')
+        },
+        body: JSON.stringify({
+            task_id: taskId,
+            can_do: task.can_do,
+            will_do: task.will_do,
+            did_do: task.did_do,
+            constraints: task.constraints || []
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            renderTaskCards();
+            updateMetrics();
+            showAlert(`Task moved to ${formatStatus(newStatus)}`, 'success');
+        } else {
+            // Revert on error
+            task.pull_status = oldStatus;
+            showAlert('Error updating task: ' + data.error, 'danger');
+        }
+    })
+    .catch(error => {
+        // Revert on error
+        task.pull_status = oldStatus;
+        showAlert('Error updating task: ' + error.message, 'danger');
+    });
+}
+
+function formatStatus(status) {
+    switch(status) {
+        case 'constraints': return 'Constraints';
+        case 'can-do': return 'Can Do';
+        case 'will-do': return 'Will Do';
+        case 'did-do': return 'Did Do';
+        default: return status;
+    }
+}
+
+function updateMetrics() {
+    const total = currentTasks.length;
+    const constrained = currentTasks.filter(t => t.pull_status === 'constraints').length;
+    const ready = currentTasks.filter(t => t.pull_status === 'can-do').length;
+    const committed = currentTasks.filter(t => t.pull_status === 'will-do').length;
+    const completed = currentTasks.filter(t => t.pull_status === 'did-do').length;
+    
+    // Calculate plan reliability (completed / committed)
+    const reliability = committed > 0 ? Math.round((completed / (committed + completed)) * 100) : 0;
+    
+    document.getElementById('totalTasks').textContent = total;
+    document.getElementById('constrainedTasks').textContent = constrained;
+    document.getElementById('readyTasks').textContent = ready;
+    document.getElementById('committedTasks').textContent = committed;
+    document.getElementById('completedTasks').textContent = completed;
+    document.getElementById('reliabilityScore').textContent = reliability + '%';
+}
+
+function openTaskDetailModal(task) {
+    selectedTaskId = task.id;
+    
+    document.getElementById('modalTaskId').value = task.id;
+    document.getElementById('modalTaskName').value = task.name;
+    document.getElementById('modalTaskStatus').value = task.pull_status;
+    document.getElementById('modalPlannedStart').value = task.start_date ? task.start_date.split('T')[0] : '';
+    document.getElementById('modalPlannedFinish').value = task.end_date ? task.end_date.split('T')[0] : '';
+    
+    // Render constraints
+    renderModalConstraints(task.constraints || []);
+    
+    new bootstrap.Modal(document.getElementById('taskDetailModal')).show();
+}
+
+function renderModalConstraints(constraints) {
+    const container = document.getElementById('modalConstraintsList');
+    container.innerHTML = '';
+    
+    constraints.forEach((constraint, index) => {
+        const div = document.createElement('div');
+        div.className = 'constraint-item d-flex justify-content-between align-items-center';
+        div.innerHTML = `
+            <span>${constraint}</span>
+            <button class="btn btn-sm btn-outline-danger" onclick="removeModalConstraint(${index})">
+                <i data-feather="x" width="12" height="12"></i>
+            </button>
+        `;
+        container.appendChild(div);
+    });
+    
+    feather.replace();
+}
+
+function addModalConstraint() {
+    const input = document.getElementById('newConstraint');
+    const constraint = input.value.trim();
+    
+    if (constraint) {
+        const task = currentTasks.find(t => t.id == selectedTaskId);
+        if (!task.constraints) task.constraints = [];
+        task.constraints.push(constraint);
+        
+        renderModalConstraints(task.constraints);
+        input.value = '';
+    }
+}
+
+function removeModalConstraint(index) {
+    const task = currentTasks.find(t => t.id == selectedTaskId);
+    if (task.constraints) {
+        task.constraints.splice(index, 1);
+        renderModalConstraints(task.constraints);
+    }
+}
+
+function addConstraint(constraintText) {
+    if (selectedTaskId) {
+        const task = currentTasks.find(t => t.id == selectedTaskId);
+        if (!task.constraints) task.constraints = [];
+        task.constraints.push(constraintText);
+        renderModalConstraints(task.constraints);
+    }
+}
+
+function saveTaskPlanningDetails() {
+    const taskId = document.getElementById('modalTaskId').value;
+    const newStatus = document.getElementById('modalTaskStatus').value;
+    
+    const task = currentTasks.find(t => t.id == taskId);
+    if (!task) return;
+    
+    // Update task status if changed
+    if (task.pull_status !== newStatus) {
+        moveTask(taskId, newStatus);
+    }
+    
+    // Update constraints
+    fetch('/api/scheduling/update-pull-planning', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name=csrf-token]').getAttribute('content')
+        },
+        body: JSON.stringify({
+            task_id: taskId,
+            can_do: task.can_do,
+            will_do: task.will_do,
+            did_do: task.did_do,
+            constraints: task.constraints || []
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            bootstrap.Modal.getInstance(document.getElementById('taskDetailModal')).hide();
+            renderTaskCards();
+            showAlert('Task planning details saved!', 'success');
+        } else {
+            showAlert('Error saving details: ' + data.error, 'danger');
+        }
+    });
+}
+
+function toggleConstraintTypes() {
+    const types = document.getElementById('constraintTypes');
+    types.style.display = types.style.display === 'none' ? 'flex' : 'none';
+}
+
+function savePlanningState() {
+    // Create snapshot of current pull planning state
+    fetch('/api/scheduling/create-snapshot', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name=csrf-token]').getAttribute('content')
+        },
+        body: JSON.stringify({
+            project_id: {{ project.id }},
+            name: `Pull Planning State ${new Date().toLocaleDateString()}`,
+            description: 'Pull planning board state with task commitments and constraints'
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('Planning state saved successfully!', 'success');
+        } else {
+            showAlert('Error saving state: ' + data.error, 'danger');
+        }
+    });
+}
+
+function generateCommitments() {
+    const committedTasks = currentTasks.filter(t => t.pull_status === 'will-do');
+    
+    if (committedTasks.length === 0) {
+        showAlert('No tasks committed for this planning period', 'warning');
+        return;
+    }
+    
+    let report = `Weekly Commitments (${committedTasks.length} tasks):\n\n`;
+    committedTasks.forEach(task => {
+        report += `• ${task.name} - ${task.assignee || 'Unassigned'} (${task.duration || 0} days)\n`;
+    });
+    
+    // In a real implementation, this would generate a proper report
+    alert(report);
+}
+
+function refreshBoard() {
+    location.reload();
+}
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.top = '20px';
+    alertDiv.style.right = '20px';
+    alertDiv.style.zIndex = '9999';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+</script>
+{% endblock %}

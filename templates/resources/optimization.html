@@ -1,0 +1,704 @@
+{% extends "base.html" %}
+
+{% block title %}Resource Optimization - {{ project.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.optimization-container {
+    background: var(--bb-surface);
+    border-radius: 1rem;
+    border: 1px solid var(--bb-border);
+    overflow: hidden;
+}
+
+.optimization-toolbar {
+    background: var(--bb-accent);
+    padding: 1rem;
+    border-bottom: 1px solid var(--bb-border);
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.resource-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.resource-panel {
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 1rem;
+    padding: 1.5rem;
+}
+
+.resource-type {
+    margin-bottom: 2rem;
+}
+
+.resource-type h5 {
+    color: var(--bb-primary);
+    border-bottom: 2px solid var(--bb-primary);
+    padding-bottom: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.resource-item {
+    background: var(--bb-background);
+    border: 1px solid var(--bb-border);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    position: relative;
+    transition: all 0.2s ease;
+}
+
+.resource-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px var(--bb-shadow);
+}
+
+.resource-header {
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.resource-name {
+    font-weight: 600;
+    color: var(--bb-text);
+    margin: 0;
+}
+
+.resource-status {
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.status-available { background: var(--bb-success-subtle); color: var(--bb-success); }
+.status-busy { background: var(--bb-warning-subtle); color: var(--bb-warning); }
+.status-overallocated { background: var(--bb-danger-subtle); color: var(--bb-danger); }
+.status-idle { background: var(--bb-secondary-subtle); color: var(--bb-secondary); }
+
+.resource-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.metric {
+    text-align: center;
+    padding: 0.5rem;
+    background: var(--bb-accent);
+    border-radius: 0.25rem;
+}
+
+.metric-value {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: var(--bb-primary);
+    margin-bottom: 0.25rem;
+}
+
+.metric-label {
+    font-size: 0.75rem;
+    color: var(--bb-text-light);
+    font-weight: 500;
+}
+
+.utilization-bar {
+    height: 8px;
+    background: var(--bb-border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 0.5rem;
+}
+
+.utilization-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+.fill-low { background: var(--bb-success); }
+.fill-medium { background: var(--bb-warning); }
+.fill-high { background: var(--bb-danger); }
+
+.assignments-list {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.assignment-item {
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--bb-border);
+    font-size: 0.875rem;
+}
+
+.assignment-item:last-child {
+    border-bottom: none;
+}
+
+.optimization-results {
+    background: var(--bb-info-subtle);
+    border: 1px solid var(--bb-info);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.result-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.result-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--bb-info);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.recommendations-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+}
+
+.recommendation-card {
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 0.5rem;
+    padding: 1rem;
+}
+
+.recommendation-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.recommendation-type {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.type-reallocation { background: var(--bb-primary-subtle); color: var(--bb-primary); }
+.type-scheduling { background: var(--bb-warning-subtle); color: var(--bb-warning); }
+.type-capacity { background: var(--bb-success-subtle); color: var(--bb-success); }
+
+.recommendation-impact {
+    display: flex;
+    gap: 1rem;
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+}
+
+.impact-metric {
+    text-align: center;
+}
+
+.impact-value {
+    font-weight: bold;
+    color: var(--bb-success);
+}
+
+.optimization-controls {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.algorithm-selector {
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.algorithm-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.algorithm-option:last-child {
+    margin-bottom: 0;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+    .resource-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .optimization-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .resource-metrics {
+        grid-template-columns: 1fr;
+    }
+    
+    .recommendations-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Resource Optimization</h1>
+        <p class="text-muted mb-0">
+            <i data-feather="users" width="16" height="16" class="me-1"></i>
+            {{ project.name }} - Crew & Equipment Management
+        </p>
+    </div>
+    
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" onclick="runOptimization()">
+            <i data-feather="zap" width="16" height="16" class="me-1"></i>
+            Optimize Resources
+        </button>
+        <button class="btn btn-outline-primary" onclick="exportResourceReport()">
+            <i data-feather="download" width="16" height="16" class="me-1"></i>
+            Export Report
+        </button>
+    </div>
+</div>
+
+<!-- Optimization Algorithm Selector -->
+<div class="algorithm-selector">
+    <h6 class="mb-3">Optimization Algorithm</h6>
+    <div class="row">
+        <div class="col-md-4">
+            <div class="algorithm-option">
+                <input type="radio" id="levelingAlgorithm" name="algorithm" value="leveling" checked>
+                <label for="levelingAlgorithm">
+                    <strong>Resource Leveling</strong><br>
+                    <small class="text-muted">Smooth resource demand over time</small>
+                </label>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="algorithm-option">
+                <input type="radio" id="limitedAlgorithm" name="algorithm" value="limited">
+                <label for="limitedAlgorithm">
+                    <strong>Resource-Limited</strong><br>
+                    <small class="text-muted">Optimize within resource constraints</small>
+                </label>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="algorithm-option">
+                <input type="radio" id="costAlgorithm" name="algorithm" value="cost">
+                <label for="costAlgorithm">
+                    <strong>Cost Optimization</strong><br>
+                    <small class="text-muted">Minimize total resource costs</small>
+                </label>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Optimization Results -->
+<div class="optimization-results" id="optimizationResults" style="display: none;">
+    <div class="result-header">
+        <div class="result-icon">
+            <i data-feather="trending-up" width="20" height="20"></i>
+        </div>
+        <div>
+            <h5 class="mb-1">Optimization Complete</h5>
+            <p class="text-muted mb-0">Analysis completed successfully with actionable recommendations</p>
+        </div>
+    </div>
+    
+    <div class="recommendations-grid" id="recommendationsGrid">
+        <!-- Recommendations will be populated here -->
+    </div>
+</div>
+
+<!-- Resource Overview -->
+<div class="resource-grid">
+    <!-- Crew Resources -->
+    <div class="resource-panel">
+        <h4 class="mb-3">
+            <i data-feather="users" width="20" height="20" class="me-2"></i>
+            Crew Resources
+        </h4>
+        
+        <div class="resource-type">
+            <h5>Construction Crews</h5>
+            {% for crew in resource_data.crews %}
+            <div class="resource-item">
+                <div class="resource-header">
+                    <h6 class="resource-name">{{ crew.name }}</h6>
+                    <span class="resource-status status-{{ crew.status }}">{{ crew.status|title }}</span>
+                </div>
+                
+                <div class="resource-metrics">
+                    <div class="metric">
+                        <div class="metric-value">{{ crew.utilization }}%</div>
+                        <div class="metric-label">Utilization</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">{{ crew.capacity }}</div>
+                        <div class="metric-label">Capacity</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">${{ crew.cost_per_day }}</div>
+                        <div class="metric-label">Daily Cost</div>
+                    </div>
+                </div>
+                
+                <div class="utilization-bar">
+                    <div class="utilization-fill fill-{{ 'low' if crew.utilization < 70 else 'medium' if crew.utilization < 90 else 'high' }}" 
+                         style="width: {{ crew.utilization }}%"></div>
+                </div>
+                
+                <div class="assignments-list">
+                    {% for assignment in crew.assignments %}
+                    <div class="assignment-item">
+                        <span>{{ assignment.task_name }}</span>
+                        <span class="text-muted">{{ assignment.hours }}h</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <!-- Equipment Resources -->
+    <div class="resource-panel">
+        <h4 class="mb-3">
+            <i data-feather="truck" width="20" height="20" class="me-2"></i>
+            Equipment Resources
+        </h4>
+        
+        <div class="resource-type">
+            <h5>Heavy Equipment</h5>
+            {% for equipment in resource_data.equipment %}
+            <div class="resource-item">
+                <div class="resource-header">
+                    <h6 class="resource-name">{{ equipment.name }}</h6>
+                    <span class="resource-status status-{{ equipment.status }}">{{ equipment.status|title }}</span>
+                </div>
+                
+                <div class="resource-metrics">
+                    <div class="metric">
+                        <div class="metric-value">{{ equipment.utilization }}%</div>
+                        <div class="metric-label">Utilization</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">{{ equipment.availability }}</div>
+                        <div class="metric-label">Available Days</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">${{ equipment.rate_per_hour }}</div>
+                        <div class="metric-label">Hourly Rate</div>
+                    </div>
+                </div>
+                
+                <div class="utilization-bar">
+                    <div class="utilization-fill fill-{{ 'low' if equipment.utilization < 70 else 'medium' if equipment.utilization < 90 else 'high' }}" 
+                         style="width: {{ equipment.utilization }}%"></div>
+                </div>
+                
+                <div class="assignments-list">
+                    {% for assignment in equipment.assignments %}
+                    <div class="assignment-item">
+                        <span>{{ assignment.task_name }}</span>
+                        <span class="text-muted">{{ assignment.duration }} days</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Material Resources -->
+<div class="resource-panel">
+    <h4 class="mb-3">
+        <i data-feather="package" width="20" height="20" class="me-2"></i>
+        Material Resources
+    </h4>
+    
+    <div class="row">
+        {% for material in resource_data.materials %}
+        <div class="col-md-4 mb-3">
+            <div class="resource-item">
+                <div class="resource-header">
+                    <h6 class="resource-name">{{ material.name }}</h6>
+                    <span class="resource-status status-{{ material.status }}">{{ material.status|title }}</span>
+                </div>
+                
+                <div class="resource-metrics">
+                    <div class="metric">
+                        <div class="metric-value">{{ material.quantity }}</div>
+                        <div class="metric-label">{{ material.unit }}</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">${{ material.cost_per_unit }}</div>
+                        <div class="metric-label">Unit Cost</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">{{ material.lead_time }}</div>
+                        <div class="metric-label">Lead Time</div>
+                    </div>
+                </div>
+                
+                <div class="text-muted small">
+                    Delivery: {{ material.delivery_date }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Resource optimization data
+const resourceData = {{ resource_data|safe }};
+let optimizationInProgress = false;
+
+// Initialize resource optimization
+document.addEventListener('DOMContentLoaded', function() {
+    feather.replace();
+});
+
+function runOptimization() {
+    if (optimizationInProgress) return;
+    
+    optimizationInProgress = true;
+    const button = event.target;
+    const originalText = button.innerHTML;
+    
+    // Show loading state
+    button.innerHTML = '<i data-feather="loader" width="16" height="16" class="me-1 spin"></i>Optimizing...';
+    button.disabled = true;
+    
+    // Get selected algorithm
+    const algorithm = document.querySelector('input[name="algorithm"]:checked').value;
+    
+    // Run optimization analysis
+    fetch('/api/resources/optimize', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name=csrf-token]').getAttribute('content')
+        },
+        body: JSON.stringify({
+            project_id: {{ project.id }},
+            algorithm: algorithm,
+            constraints: {
+                max_overtime: 10,
+                min_crew_size: 2,
+                budget_limit: resourceData.budget_limit
+            }
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            displayOptimizationResults(data.recommendations);
+            updateResourceMetrics(data.optimized_resources);
+            showAlert('Resource optimization completed successfully!', 'success');
+        } else {
+            showAlert('Optimization failed: ' + data.error, 'danger');
+        }
+    })
+    .catch(error => {
+        showAlert('Error running optimization: ' + error.message, 'danger');
+    })
+    .finally(() => {
+        // Restore button state
+        button.innerHTML = originalText;
+        button.disabled = false;
+        optimizationInProgress = false;
+        feather.replace();
+    });
+}
+
+function displayOptimizationResults(recommendations) {
+    const resultsDiv = document.getElementById('optimizationResults');
+    const gridDiv = document.getElementById('recommendationsGrid');
+    
+    // Clear previous results
+    gridDiv.innerHTML = '';
+    
+    recommendations.forEach(rec => {
+        const card = document.createElement('div');
+        card.className = 'recommendation-card';
+        
+        card.innerHTML = `
+            <div class="recommendation-header">
+                <i data-feather="${getRecommendationIcon(rec.type)}" width="16" height="16"></i>
+                <span class="recommendation-type type-${rec.type}">${rec.type}</span>
+            </div>
+            
+            <h6 class="mb-2">${rec.title}</h6>
+            <p class="text-muted mb-3">${rec.description}</p>
+            
+            <div class="recommendation-impact">
+                <div class="impact-metric">
+                    <div class="impact-value">${rec.savings.cost}</div>
+                    <div class="text-muted small">Cost Savings</div>
+                </div>
+                <div class="impact-metric">
+                    <div class="impact-value">${rec.savings.time}</div>
+                    <div class="text-muted small">Time Saved</div>
+                </div>
+                <div class="impact-metric">
+                    <div class="impact-value">${rec.savings.efficiency}%</div>
+                    <div class="text-muted small">Efficiency Gain</div>
+                </div>
+            </div>
+            
+            <button class="btn btn-sm btn-outline-primary mt-2" onclick="applyRecommendation('${rec.id}')">
+                Apply Recommendation
+            </button>
+        `;
+        
+        gridDiv.appendChild(card);
+    });
+    
+    resultsDiv.style.display = 'block';
+    feather.replace();
+}
+
+function getRecommendationIcon(type) {
+    switch(type) {
+        case 'reallocation': return 'shuffle';
+        case 'scheduling': return 'calendar';
+        case 'capacity': return 'users';
+        default: return 'zap';
+    }
+}
+
+function updateResourceMetrics(optimizedResources) {
+    // Update the UI with optimized resource allocations
+    // This would update the utilization bars and metrics in real-time
+    console.log('Updating resource metrics:', optimizedResources);
+}
+
+function applyRecommendation(recommendationId) {
+    if (confirm('Are you sure you want to apply this recommendation? This will update resource assignments.')) {
+        fetch('/api/resources/apply-recommendation', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name=csrf-token]').getAttribute('content')
+            },
+            body: JSON.stringify({
+                recommendation_id: recommendationId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('Recommendation applied successfully!', 'success');
+                // Refresh the page to show updated allocations
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showAlert('Error applying recommendation: ' + data.error, 'danger');
+            }
+        })
+        .catch(error => {
+            showAlert('Error applying recommendation: ' + error.message, 'danger');
+        });
+    }
+}
+
+function exportResourceReport() {
+    // Generate resource utilization report
+    fetch('/api/resources/export-report', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('meta[name=csrf-token]').getAttribute('content')
+        },
+        body: JSON.stringify({
+            project_id: {{ project.id }},
+            format: 'pdf'
+        })
+    })
+    .then(response => response.blob())
+    .then(blob => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `resource_optimization_report_${new Date().toISOString().split('T')[0]}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+    })
+    .catch(error => {
+        showAlert('Error exporting report: ' + error.message, 'danger');
+    });
+}
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.top = '20px';
+    alertDiv.style.right = '20px';
+    alertDiv.style.zIndex = '9999';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+
+// CSS for spinner animation
+const style = document.createElement('style');
+style.textContent = `
+    .spin {
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}
