@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+
+{% block title %}Integration Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i data-feather="link"></i> Integration Management</h2>
+        <p class="text-muted">Connect external services and systems</p>
+    </div>
+    <div>
+        <button class="btn btn-success me-2" onclick="testAllIntegrations()">
+            <i data-feather="check-circle"></i> Test All
+        </button>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+            <i data-feather="arrow-left"></i> Back to Admin
+        </a>
+    </div>
+</div>
+
+<!-- Integration Overview Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-primary">{{ total_integrations }}</h3>
+                <p class="text-muted mb-0">Available Integrations</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-success">
+                    {{ integrations_by_category.values() | sum(attribute='length') | 
+                       selectattr('status', 'equalto', 'active') | list | length }}
+                </h3>
+                <p class="text-muted mb-0">Active Integrations</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-warning">
+                    {{ integrations_by_category.values() | sum(attribute='length') | 
+                       selectattr('status', 'equalto', 'configured') | list | length }}
+                </h3>
+                <p class="text-muted mb-0">Configured</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-info">
+                    {{ integrations_by_category.values() | sum(attribute='length') | 
+                       selectattr('status', 'equalto', 'available') | list | length }}
+                </h3>
+                <p class="text-muted mb-0">Available</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Integration Categories -->
+{% for category, integrations in integrations_by_category.items() %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>
+                    <i data-feather="{{ 
+                        'cpu' if category == 'AI/Analytics' else 
+                        'database' if category == 'Data/Analytics' else 
+                        'clipboard' if category == 'Project Management' else 
+                        'box' if category == 'BIM/CAD' else 
+                        'message-circle' if category == 'Communication' else 
+                        'dollar-sign' if category == 'Financial' else 
+                        'settings' 
+                    }}"></i> 
+                    {{ category }}
+                    <span class="badge bg-secondary ms-2">{{ integrations|length }}</span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for integration in integrations %}
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <div class="card integration-card h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h6 class="card-title">{{ integration.name }}</h6>
+                                    <span class="badge bg-{{ 
+                                        'success' if integration.status == 'active' else 
+                                        'warning' if integration.status == 'configured' else 
+                                        'info' if integration.status == 'available' else 
+                                        'danger' 
+                                    }}">
+                                        {{ integration.status|replace('_', ' ')|title }}
+                                    </span>
+                                </div>
+                                
+                                <p class="card-text text-muted small">{{ integration.description }}</p>
+                                
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <a href="{{ integration.config_url }}" class="btn btn-outline-primary btn-sm">
+                                        {% if integration.status == 'active' %}
+                                        <i data-feather="settings"></i> Manage
+                                        {% elif integration.status == 'configured' %}
+                                        <i data-feather="play"></i> Activate
+                                        {% else %}
+                                        <i data-feather="plus"></i> Setup
+                                        {% endif %}
+                                    </a>
+                                    
+                                    {% if integration.status in ['active', 'configured'] %}
+                                    <button class="btn btn-outline-info btn-sm" 
+                                            onclick="testIntegration('{{ integration.name }}')">
+                                        <i data-feather="check"></i> Test
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Integration Setup Guide -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="book-open"></i> Integration Setup Guide</h5>
+            </div>
+            <div class="card-body">
+                <div class="accordion" id="setupGuideAccordion">
+                    <!-- AI/Analytics Setup -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="aiAnalyticsHeading">
+                            <button class="accordion-button collapsed" type="button" 
+                                    data-bs-toggle="collapse" data-bs-target="#aiAnalyticsCollapse">
+                                <i data-feather="cpu" class="me-2"></i> AI & Analytics Setup
+                            </button>
+                        </h2>
+                        <div id="aiAnalyticsCollapse" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                <h6>Azure AI Foundry</h6>
+                                <ol>
+                                    <li>Create an Azure account and AI Foundry workspace</li>
+                                    <li>Generate API keys and endpoint URL</li>
+                                    <li>Add the following environment variables:
+                                        <ul>
+                                            <li><code>AZURE_TENANT_ID</code></li>
+                                            <li><code>AZURE_CLIENT_ID</code></li>
+                                            <li><code>AZURE_CLIENT_SECRET</code></li>
+                                            <li><code>AZURE_AI_FOUNDRY_ENDPOINT</code></li>
+                                            <li><code>AZURE_AI_FOUNDRY_KEY</code></li>
+                                        </ul>
+                                    </li>
+                                    <li>Test the connection using the Test button</li>
+                                </ol>
+                                
+                                <h6 class="mt-3">Microsoft Fabric</h6>
+                                <ol>
+                                    <li>Set up Microsoft Fabric workspace</li>
+                                    <li>Create a capacity for analytics workloads</li>
+                                    <li>Add environment variables:
+                                        <ul>
+                                            <li><code>MICROSOFT_FABRIC_WORKSPACE_ID</code></li>
+                                            <li><code>MICROSOFT_FABRIC_CAPACITY_ID</code></li>
+                                        </ul>
+                                    </li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Project Management Setup -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="pmToolsHeading">
+                            <button class="accordion-button collapsed" type="button" 
+                                    data-bs-toggle="collapse" data-bs-target="#pmToolsCollapse">
+                                <i data-feather="clipboard" class="me-2"></i> Project Management Tools
+                            </button>
+                        </h2>
+                        <div id="pmToolsCollapse" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h6>Asana</h6>
+                                        <ul>
+                                            <li>Go to Asana Developer Console</li>
+                                            <li>Create a Personal Access Token</li>
+                                            <li>Add <code>ASANA_API_TOKEN</code> to environment</li>
+                                        </ul>
+                                        
+                                        <h6 class="mt-3">Monday.com</h6>
+                                        <ul>
+                                            <li>Access Monday.com API section</li>
+                                            <li>Generate API token</li>
+                                            <li>Add <code>MONDAY_API_TOKEN</code> to environment</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6>Trello</h6>
+                                        <ul>
+                                            <li>Get API key from Trello Power-Ups</li>
+                                            <li>Generate a token</li>
+                                            <li>Add <code>TRELLO_API_KEY</code> and <code>TRELLO_TOKEN</code></li>
+                                        </ul>
+                                        
+                                        <h6 class="mt-3">ClickUp</h6>
+                                        <ul>
+                                            <li>Go to ClickUp Apps section</li>
+                                            <li>Create API token</li>
+                                            <li>Add <code>CLICKUP_API_TOKEN</code> to environment</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Communication Setup -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="commHeading">
+                            <button class="accordion-button collapsed" type="button" 
+                                    data-bs-toggle="collapse" data-bs-target="#commCollapse">
+                                <i data-feather="message-circle" class="me-2"></i> Communication Systems
+                            </button>
+                        </h2>
+                        <div id="commCollapse" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h6>Slack</h6>
+                                        <ul>
+                                            <li>Create a Slack app in your workspace</li>
+                                            <li>Add bot permissions</li>
+                                            <li>Install app to workspace</li>
+                                            <li>Add <code>SLACK_BOT_TOKEN</code> and <code>SLACK_CHANNEL</code></li>
+                                        </ul>
+                                        
+                                        <h6 class="mt-3">Microsoft Teams</h6>
+                                        <ul>
+                                            <li>Create Teams webhook URL</li>
+                                            <li>Add <code>TEAMS_WEBHOOK_URL</code> to environment</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6>Email (SMTP)</h6>
+                                        <ul>
+                                            <li>Configure SMTP server settings</li>
+                                            <li>Add environment variables:
+                                                <ul>
+                                                    <li><code>SMTP_SERVER</code></li>
+                                                    <li><code>SMTP_PORT</code></li>
+                                                    <li><code>SMTP_USERNAME</code></li>
+                                                    <li><code>SMTP_PASSWORD</code></li>
+                                                </ul>
+                                            </li>
+                                        </ul>
+                                        
+                                        <h6 class="mt-3">Twilio SMS</h6>
+                                        <ul>
+                                            <li>Create Twilio account</li>
+                                            <li>Get Account SID and Auth Token</li>
+                                            <li>Add <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code>, <code>TWILIO_PHONE_NUMBER</code></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_styles %}
+<style>
+.integration-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: 1px solid #e9ecef;
+}
+
+.integration-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.accordion-button {
+    background-color: #f8f9fa;
+}
+
+.accordion-button:not(.collapsed) {
+    background-color: #e7f3ff;
+    color: #0066cc;
+}
+
+code {
+    background-color: #f8f9fa;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 0.875em;
+}
+
+.card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+feather.replace();
+
+function testIntegration(integrationName) {
+    // Show loading state
+    const button = event.target.closest('button');
+    const originalHTML = button.innerHTML;
+    button.innerHTML = '<i data-feather="loader" class="spinner"></i> Testing...';
+    button.disabled = true;
+    
+    // Test the integration
+    fetch(`/admin/api/test-integration/${encodeURIComponent(integrationName)}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            button.innerHTML = '<i data-feather="check"></i> Success';
+            button.className = 'btn btn-success btn-sm';
+            setTimeout(() => {
+                button.innerHTML = originalHTML;
+                button.className = 'btn btn-outline-info btn-sm';
+                button.disabled = false;
+                feather.replace();
+            }, 3000);
+        } else {
+            button.innerHTML = '<i data-feather="x"></i> Failed';
+            button.className = 'btn btn-danger btn-sm';
+            setTimeout(() => {
+                button.innerHTML = originalHTML;
+                button.className = 'btn btn-outline-info btn-sm';
+                button.disabled = false;
+                feather.replace();
+            }, 3000);
+        }
+        feather.replace();
+    })
+    .catch(error => {
+        console.error('Test failed:', error);
+        button.innerHTML = '<i data-feather="x"></i> Error';
+        button.className = 'btn btn-danger btn-sm';
+        setTimeout(() => {
+            button.innerHTML = originalHTML;
+            button.className = 'btn btn-outline-info btn-sm';
+            button.disabled = false;
+            feather.replace();
+        }, 3000);
+        feather.replace();
+    });
+}
+
+function testAllIntegrations() {
+    const testButtons = document.querySelectorAll('[onclick^="testIntegration"]');
+    testButtons.forEach(button => {
+        const match = button.getAttribute('onclick').match(/testIntegration\('([^']+)'\)/);
+        if (match) {
+            setTimeout(() => {
+                button.click();
+            }, Math.random() * 2000); // Stagger the tests
+        }
+    });
+}
+
+// Add spinner animation
+const style = document.createElement('style');
+style.textContent = `
+    .spinner {
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

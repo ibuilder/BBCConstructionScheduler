@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i data-feather="settings"></i> System Administration</h2>
+        <p class="text-muted">System overview and management</p>
+    </div>
+    <div>
+        <a href="{{ url_for('admin.system_health') }}" class="btn btn-info me-2">
+            <i data-feather="activity"></i> System Health
+        </a>
+        <a href="{{ url_for('admin.settings') }}" class="btn btn-outline-secondary">
+            <i data-feather="sliders"></i> Settings
+        </a>
+    </div>
+</div>
+
+<!-- Quick Navigation Cards -->
+<div class="row mb-4">
+    <div class="col-md-2">
+        <a href="{{ url_for('admin.companies') }}" class="card text-decoration-none admin-nav-card">
+            <div class="card-body text-center">
+                <i data-feather="briefcase" class="text-primary mb-2" style="width: 32px; height: 32px;"></i>
+                <h6 class="card-title">Companies</h6>
+                <span class="badge bg-primary">{{ total_companies }}</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-2">
+        <a href="{{ url_for('admin.users') }}" class="card text-decoration-none admin-nav-card">
+            <div class="card-body text-center">
+                <i data-feather="users" class="text-info mb-2" style="width: 32px; height: 32px;"></i>
+                <h6 class="card-title">Users</h6>
+                <span class="badge bg-info">{{ total_users }}</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-2">
+        <a href="{{ url_for('admin.integrations') }}" class="card text-decoration-none admin-nav-card">
+            <div class="card-body text-center">
+                <i data-feather="link" class="text-warning mb-2" style="width: 32px; height: 32px;"></i>
+                <h6 class="card-title">Integrations</h6>
+                <span class="badge bg-warning">6</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-2">
+        <a href="{{ url_for('admin.system_health') }}" class="card text-decoration-none admin-nav-card">
+            <div class="card-body text-center">
+                <i data-feather="monitor" class="text-success mb-2" style="width: 32px; height: 32px;"></i>
+                <h6 class="card-title">System</h6>
+                <span class="badge bg-{{ 'success' if db_health.status == 'healthy' else 'danger' }}">
+                    {{ db_health.status|title }}
+                </span>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-2">
+        <div class="card admin-nav-card">
+            <div class="card-body text-center">
+                <i data-feather="folder" class="text-secondary mb-2" style="width: 32px; height: 32px;"></i>
+                <h6 class="card-title">Projects</h6>
+                <span class="badge bg-secondary">{{ total_projects }}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card admin-nav-card">
+            <div class="card-body text-center">
+                <i data-feather="trending-up" class="text-success mb-2" style="width: 32px; height: 32px;"></i>
+                <h6 class="card-title">Active</h6>
+                <span class="badge bg-success">{{ active_projects }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Status Overview -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="bar-chart-2"></i> System Overview</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Database Health</h6>
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="flex-grow-1">
+                                <div class="progress">
+                                    <div class="progress-bar bg-{{ 'success' if db_health.status == 'healthy' else 'danger' }}" 
+                                         style="width: {{ 100 if db_health.status == 'healthy' else 0 }}%"></div>
+                                </div>
+                            </div>
+                            <span class="ms-2 text-{{ 'success' if db_health.status == 'healthy' else 'danger' }}">
+                                {{ db_health.status|title }}
+                            </span>
+                        </div>
+                        
+                        <h6 class="text-muted">Integration Status</h6>
+                        {% for name, status in integration_status.items() %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>{{ name|title }}</span>
+                            <span class="badge bg-{{ 'success' if status == 'configured' else 'warning' }}">
+                                {{ status|replace('_', ' ')|title }}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Resource Utilization</h6>
+                        {% if resource_stats %}
+                            {% for stat in resource_stats %}
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span>{{ stat.resource_type|title }}</span>
+                                    <span class="text-muted">{{ stat.total_resources }} total</span>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-bar" 
+                                         style="width: {{ (stat.available_count / stat.total_resources * 100) if stat.total_resources > 0 else 0 }}%">
+                                    </div>
+                                </div>
+                                <small class="text-muted">
+                                    {{ stat.available_count }} available, 
+                                    Avg cost: ${{ "{:,.2f}".format(stat.avg_cost or 0) }}
+                                </small>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                        <p class="text-muted">No resource data available</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="activity"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('admin.integrations') }}" class="btn btn-outline-primary">
+                        <i data-feather="link"></i> Manage Integrations
+                    </a>
+                    <a href="{{ url_for('admin.users') }}" class="btn btn-outline-info">
+                        <i data-feather="user-plus"></i> Add User
+                    </a>
+                    <a href="{{ url_for('admin.companies') }}" class="btn btn-outline-success">
+                        <i data-feather="plus-circle"></i> Add Company
+                    </a>
+                    <a href="{{ url_for('admin.system_health') }}" class="btn btn-outline-warning">
+                        <i data-feather="download"></i> System Backup
+                    </a>
+                    <a href="{{ url_for('admin.settings') }}" class="btn btn-outline-secondary">
+                        <i data-feather="sliders"></i> System Settings
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="clock"></i> Recent Users</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_users %}
+                <div class="list-group list-group-flush">
+                    {% for user in recent_users %}
+                    <div class="list-group-item d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">{{ user.username }}</h6>
+                            <p class="mb-1 text-muted">{{ user.email }}</p>
+                            <small class="text-muted">{{ user.company.name if user.company else 'No company' }}</small>
+                        </div>
+                        <div>
+                            <span class="badge bg-{{ 
+                                'danger' if user.role == 'admin' else 
+                                'warning' if user.role == 'manager' else 
+                                'info' if user.role == 'scheduler' else 
+                                'secondary' 
+                            }}">{{ user.role|title }}</span>
+                            <br>
+                            <small class="text-muted">{{ user.created_at.strftime('%b %d') }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">No recent users</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="folder"></i> Recent Projects</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_projects %}
+                <div class="list-group list-group-flush">
+                    {% for project in recent_projects %}
+                    <div class="list-group-item d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">{{ project.name }}</h6>
+                            <p class="mb-1 text-muted">{{ project.company.name if project.company else 'No company' }}</p>
+                            <small class="text-muted">
+                                Budget: ${{ "{:,.0f}".format(project.budget or 0) }}
+                            </small>
+                        </div>
+                        <div>
+                            <span class="badge bg-{{ 
+                                'success' if project.status == 'completed' else 
+                                'primary' if project.status == 'active' else 
+                                'warning' if project.status == 'on_hold' else 
+                                'secondary' 
+                            }}">{{ project.status|replace('_', ' ')|title }}</span>
+                            <br>
+                            <small class="text-muted">{{ project.created_at.strftime('%b %d') }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">No recent projects</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Company Performance Metrics -->
+{% if company_metrics %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="trending-up"></i> Company Performance</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Company</th>
+                                <th>Projects</th>
+                                <th>Users</th>
+                                <th>Avg Budget</th>
+                                <th>Completed</th>
+                                <th>Success Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for metric in company_metrics %}
+                            <tr>
+                                <td><strong>{{ metric.company_name }}</strong></td>
+                                <td>{{ metric.project_count or 0 }}</td>
+                                <td>{{ metric.user_count or 0 }}</td>
+                                <td>${{ "{:,.0f}".format(metric.avg_budget or 0) }}</td>
+                                <td>{{ metric.completed_projects or 0 }}</td>
+                                <td>
+                                    {% set success_rate = (metric.completed_projects / metric.project_count * 100) if metric.project_count > 0 else 0 %}
+                                    <span class="badge bg-{{ 'success' if success_rate > 80 else 'warning' if success_rate > 50 else 'danger' }}">
+                                        {{ "{:.1f}".format(success_rate) }}%
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_styles %}
+<style>
+.admin-nav-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: 1px solid #e9ecef;
+}
+
+.admin-nav-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    text-decoration: none;
+}
+
+.admin-nav-card a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.progress {
+    height: 8px;
+    background-color: #f8f9fa;
+}
+
+.list-group-item {
+    border-left: none;
+    border-right: none;
+    padding: 1rem 0;
+}
+
+.list-group-item:first-child {
+    border-top: none;
+}
+
+.card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+feather.replace();
+
+// Auto-refresh system health every 5 minutes
+setInterval(function() {
+    fetch('/admin/api/health-check')
+        .then(response => response.json())
+        .then(data => {
+            // Update health indicators
+            console.log('System health updated');
+        })
+        .catch(error => console.log('Health check failed:', error));
+}, 300000); // 5 minutes
+
+// Smooth hover effects
+document.querySelectorAll('.admin-nav-card').forEach(function(card) {
+    card.addEventListener('mouseenter', function() {
+        this.style.transform = 'translateY(-2px)';
+    });
+    
+    card.addEventListener('mouseleave', function() {
+        this.style.transform = 'translateY(0)';
+    });
+});
+</script>
+{% endblock %}

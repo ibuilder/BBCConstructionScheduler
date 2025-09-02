@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+
+{% block title %}System Settings{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i data-feather="sliders"></i> System Settings</h2>
+        <p class="text-muted">Configure system-wide settings and preferences</p>
+    </div>
+    <div>
+        <button class="btn btn-success me-2" onclick="saveAllSettings()">
+            <i data-feather="save"></i> Save All Changes
+        </button>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+            <i data-feather="arrow-left"></i> Back to Admin
+        </a>
+    </div>
+</div>
+
+<!-- Settings Form -->
+<div class="row">
+    <div class="col-md-8">
+        <form id="systemSettingsForm">
+            <!-- General Settings -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i data-feather="settings"></i> General Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="systemName" class="form-label">System Name</label>
+                                <input type="text" class="form-control" id="systemName" 
+                                       value="{{ settings.system_name }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="timezone" class="form-label">Default Timezone</label>
+                                <select class="form-select" id="timezone">
+                                    <option value="UTC" {{ 'selected' if settings.timezone == 'UTC' }}>UTC</option>
+                                    <option value="America/New_York" {{ 'selected' if settings.timezone == 'America/New_York' }}>Eastern Time</option>
+                                    <option value="America/Chicago" {{ 'selected' if settings.timezone == 'America/Chicago' }}>Central Time</option>
+                                    <option value="America/Denver" {{ 'selected' if settings.timezone == 'America/Denver' }}>Mountain Time</option>
+                                    <option value="America/Los_Angeles" {{ 'selected' if settings.timezone == 'America/Los_Angeles' }}>Pacific Time</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="dateFormat" class="form-label">Date Format</label>
+                                <select class="form-select" id="dateFormat">
+                                    <option value="MM/DD/YYYY" {{ 'selected' if settings.date_format == 'MM/DD/YYYY' }}>MM/DD/YYYY</option>
+                                    <option value="DD/MM/YYYY" {{ 'selected' if settings.date_format == 'DD/MM/YYYY' }}>DD/MM/YYYY</option>
+                                    <option value="YYYY-MM-DD" {{ 'selected' if settings.date_format == 'YYYY-MM-DD' }}>YYYY-MM-DD</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="currency" class="form-label">Default Currency</label>
+                                <select class="form-select" id="currency">
+                                    <option value="USD" {{ 'selected' if settings.currency == 'USD' }}>US Dollar (USD)</option>
+                                    <option value="EUR" {{ 'selected' if settings.currency == 'EUR' }}>Euro (EUR)</option>
+                                    <option value="GBP" {{ 'selected' if settings.currency == 'GBP' }}>British Pound (GBP)</option>
+                                    <option value="CAD" {{ 'selected' if settings.currency == 'CAD' }}>Canadian Dollar (CAD)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- File Management Settings -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i data-feather="file"></i> File Management</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="maxFileSize" class="form-label">Maximum File Size</label>
+                                <select class="form-select" id="maxFileSize">
+                                    <option value="16MB" {{ 'selected' if settings.max_file_size == '16MB' }}>16MB</option>
+                                    <option value="32MB" {{ 'selected' if settings.max_file_size == '32MB' }}>32MB</option>
+                                    <option value="64MB" {{ 'selected' if settings.max_file_size == '64MB' }}>64MB</option>
+                                    <option value="128MB" {{ 'selected' if settings.max_file_size == '128MB' }}>128MB</option>
+                                    <option value="256MB" {{ 'selected' if settings.max_file_size == '256MB' }}>256MB</option>
+                                    <option value="512MB" {{ 'selected' if settings.max_file_size == '512MB' }}>512MB</option>
+                                    <option value="1GB" {{ 'selected' if settings.max_file_size == '1GB' }}>1GB</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="allowedFileTypes" class="form-label">Allowed File Types</label>
+                                <input type="text" class="form-control" id="allowedFileTypes" 
+                                       value="{{ settings.allowed_file_types }}"
+                                       placeholder=".pdf,.docx,.xlsx,.dwg,.rvt">
+                                <div class="form-text">Comma-separated list of file extensions</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Backup Settings -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i data-feather="archive"></i> Backup & Retention</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="backupFrequency" class="form-label">Backup Frequency</label>
+                                <select class="form-select" id="backupFrequency">
+                                    <option value="hourly" {{ 'selected' if settings.backup_frequency == 'hourly' }}>Hourly</option>
+                                    <option value="daily" {{ 'selected' if settings.backup_frequency == 'daily' }}>Daily</option>
+                                    <option value="weekly" {{ 'selected' if settings.backup_frequency == 'weekly' }}>Weekly</option>
+                                    <option value="monthly" {{ 'selected' if settings.backup_frequency == 'monthly' }}>Monthly</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="retentionDays" class="form-label">Retention Period (Days)</label>
+                                <select class="form-select" id="retentionDays">
+                                    <option value="30" {{ 'selected' if settings.retention_days == 30 }}>30 days</option>
+                                    <option value="60" {{ 'selected' if settings.retention_days == 60 }}>60 days</option>
+                                    <option value="90" {{ 'selected' if settings.retention_days == 90 }}>90 days</option>
+                                    <option value="180" {{ 'selected' if settings.retention_days == 180 }}>180 days</option>
+                                    <option value="365" {{ 'selected' if settings.retention_days == 365 }}>1 year</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Settings Summary -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="info"></i> Current Configuration</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>System Name:</strong><br>
+                    <span class="text-muted">{{ settings.system_name }}</span>
+                </div>
+                
+                <div class="mb-3">
+                    <strong>Timezone:</strong><br>
+                    <span class="text-muted">{{ settings.timezone }}</span>
+                </div>
+                
+                <div class="mb-3">
+                    <strong>Date Format:</strong><br>
+                    <span class="text-muted">{{ settings.date_format }}</span>
+                </div>
+                
+                <div class="mb-3">
+                    <strong>Currency:</strong><br>
+                    <span class="text-muted">{{ settings.currency }}</span>
+                </div>
+                
+                <div class="mb-3">
+                    <strong>Max File Size:</strong><br>
+                    <span class="text-muted">{{ settings.max_file_size }}</span>
+                </div>
+                
+                <div class="mb-3">
+                    <strong>Backup Frequency:</strong><br>
+                    <span class="text-muted">{{ settings.backup_frequency|title }}</span>
+                </div>
+                
+                <div class="mb-3">
+                    <strong>Retention:</strong><br>
+                    <span class="text-muted">{{ settings.retention_days }} days</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i data-feather="zap"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-primary" onclick="testEmailSettings()">
+                        <i data-feather="mail"></i> Test Email
+                    </button>
+                    <button class="btn btn-outline-info" onclick="clearCache()">
+                        <i data-feather="refresh-cw"></i> Clear Cache
+                    </button>
+                    <button class="btn btn-outline-warning" onclick="resetSettings()">
+                        <i data-feather="rotate-ccw"></i> Reset to Defaults
+                    </button>
+                    <button class="btn btn-outline-success" onclick="exportSettings()">
+                        <i data-feather="download"></i> Export Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+feather.replace();
+
+function saveAllSettings() {
+    const formData = new FormData(document.getElementById('systemSettingsForm'));
+    const settings = Object.fromEntries(formData);
+    
+    fetch('/admin/api/settings/save', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(settings)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Settings saved successfully!');
+            location.reload();
+        } else {
+            alert('Failed to save settings: ' + data.error);
+        }
+    })
+    .catch(error => {
+        alert('Error saving settings: ' + error.message);
+    });
+}
+
+function testEmailSettings() {
+    fetch('/admin/api/settings/test-email', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Test email sent successfully!');
+        } else {
+            alert('Email test failed: ' + data.error);
+        }
+    })
+    .catch(error => {
+        alert('Email test error: ' + error.message);
+    });
+}
+
+function clearCache() {
+    if (confirm('Are you sure you want to clear the system cache?')) {
+        fetch('/admin/api/settings/clear-cache', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Cache cleared successfully!');
+            } else {
+                alert('Failed to clear cache: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Cache clear error: ' + error.message);
+        });
+    }
+}
+
+function resetSettings() {
+    if (confirm('Are you sure you want to reset all settings to defaults? This cannot be undone.')) {
+        fetch('/admin/api/settings/reset', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Settings reset to defaults!');
+                location.reload();
+            } else {
+                alert('Failed to reset settings: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Reset error: ' + error.message);
+        });
+    }
+}
+
+function exportSettings() {
+    window.location.href = '/admin/api/settings/export';
+}
+
+// Auto-save settings when form fields change
+document.getElementById('systemSettingsForm').addEventListener('change', function() {
+    // Optional: Show unsaved changes indicator
+    console.log('Settings modified');
+});
+</script>
+{% endblock %}

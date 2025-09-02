@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+
+{% block title %}System Health Monitoring{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i data-feather="activity"></i> System Health Monitoring</h2>
+        <p class="text-muted">Monitor system performance and health metrics</p>
+    </div>
+    <div>
+        <button class="btn btn-success me-2" onclick="refreshMetrics()">
+            <i data-feather="refresh-cw"></i> Refresh
+        </button>
+        <button class="btn btn-info me-2" onclick="downloadReport()">
+            <i data-feather="download"></i> Download Report
+        </button>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+            <i data-feather="arrow-left"></i> Back to Admin
+        </a>
+    </div>
+</div>
+
+<!-- Health Status Overview -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="database"></i> Database Health</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>Connection Status</span>
+                    <span class="badge bg-{{ 'success' if health_metrics.database.status == 'healthy' else 'danger' }}">
+                        {{ health_metrics.database.status|title }}
+                    </span>
+                </div>
+                
+                {% if health_metrics.database.table_sizes %}
+                <h6>Largest Tables</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Table</th>
+                                <th>Size</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for table in health_metrics.database.table_sizes %}
+                            <tr>
+                                <td>{{ table.tablename }}</td>
+                                <td>{{ table.size }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="hard-drive"></i> Storage Health</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>Storage Status</span>
+                    <span class="badge bg-{{ 'success' if health_metrics.storage.status == 'healthy' else 'danger' }}">
+                        {{ health_metrics.storage.status|title }}
+                    </span>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Used Space</span>
+                        <span>{{ health_metrics.storage.used_space }}</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar" style="width: {{ health_metrics.storage.usage_percentage }}%"></div>
+                    </div>
+                    <small class="text-muted">{{ health_metrics.storage.available_space }} available</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Performance Metrics -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="cpu"></i> Performance Metrics</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <div class="metric-item mb-3">
+                            <span class="text-muted">Response Time</span>
+                            <h4 class="text-primary">{{ health_metrics.performance.response_time }}</h4>
+                        </div>
+                        <div class="metric-item">
+                            <span class="text-muted">CPU Usage</span>
+                            <h4 class="text-warning">{{ health_metrics.performance.cpu_usage }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metric-item mb-3">
+                            <span class="text-muted">Memory Usage</span>
+                            <h4 class="text-info">{{ health_metrics.performance.memory_usage }}</h4>
+                        </div>
+                        <div class="metric-item">
+                            <span class="text-muted">Active Connections</span>
+                            <h4 class="text-success">{{ health_metrics.performance.active_connections }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="shield"></i> Security Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>SSL Certificate</span>
+                    <span class="badge bg-success">{{ health_metrics.security.ssl_status|title }}</span>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>API Key Status</span>
+                    <span class="badge bg-success">{{ health_metrics.security.api_key_status|title }}</span>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>Failed Login Attempts</span>
+                    <span class="badge bg-{{ 'danger' if health_metrics.security.failed_login_attempts > 10 else 'warning' if health_metrics.security.failed_login_attempts > 5 else 'success' }}">
+                        {{ health_metrics.security.failed_login_attempts }}
+                    </span>
+                </div>
+                
+                <small class="text-muted">
+                    Last security scan: {{ health_metrics.security.last_security_scan }}
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Backup Status -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="archive"></i> Backup Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h6 class="text-muted">Last Backup</h6>
+                            <p class="mb-0">{{ health_metrics.backups.last_backup }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h6 class="text-muted">Backup Size</h6>
+                            <p class="mb-0">{{ health_metrics.backups.backup_size }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h6 class="text-muted">Status</h6>
+                            <span class="badge bg-{{ 'success' if health_metrics.backups.status == 'successful' else 'danger' }}">
+                                {{ health_metrics.backups.status|title }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h6 class="text-muted">Next Backup</h6>
+                            <p class="mb-0">{{ health_metrics.backups.next_backup }}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <button class="btn btn-primary me-2" onclick="createBackup()">
+                        <i data-feather="save"></i> Create Backup Now
+                    </button>
+                    <button class="btn btn-outline-info" onclick="viewBackupHistory()">
+                        <i data-feather="clock"></i> View History
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_styles %}
+<style>
+.metric-item {
+    text-align: center;
+}
+
+.metric-item h4 {
+    margin-bottom: 0;
+    font-weight: bold;
+}
+
+.progress {
+    height: 8px;
+    margin-top: 5px;
+}
+
+.card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+feather.replace();
+
+function refreshMetrics() {
+    // Show loading state
+    const button = event.target.closest('button');
+    const originalHTML = button.innerHTML;
+    button.innerHTML = '<i data-feather="loader" class="spinner"></i> Refreshing...';
+    button.disabled = true;
+    
+    // Refresh metrics
+    fetch('/admin/api/health-check')
+        .then(response => response.json())
+        .then(data => {
+            // Update the page with new metrics
+            location.reload();
+        })
+        .catch(error => {
+            console.error('Failed to refresh metrics:', error);
+            button.innerHTML = originalHTML;
+            button.disabled = false;
+            feather.replace();
+        });
+}
+
+function downloadReport() {
+    // Generate and download health report
+    window.location.href = '/admin/api/health-report/download';
+}
+
+function createBackup() {
+    if (confirm('Are you sure you want to create a backup now?')) {
+        const button = event.target.closest('button');
+        const originalHTML = button.innerHTML;
+        button.innerHTML = '<i data-feather="loader" class="spinner"></i> Creating...';
+        button.disabled = true;
+        
+        fetch('/admin/api/backup/create', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Backup created successfully');
+                location.reload();
+            } else {
+                alert('Backup failed: ' + data.error);
+            }
+            button.innerHTML = originalHTML;
+            button.disabled = false;
+            feather.replace();
+        })
+        .catch(error => {
+            console.error('Backup failed:', error);
+            alert('Backup failed: ' + error.message);
+            button.innerHTML = originalHTML;
+            button.disabled = false;
+            feather.replace();
+        });
+    }
+}
+
+function viewBackupHistory() {
+    window.location.href = '/admin/backups';
+}
+
+// Add spinner animation
+const style = document.createElement('style');
+style.textContent = `
+    .spinner {
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+`;
+document.head.appendChild(style);
+
+// Auto-refresh metrics every 2 minutes
+setInterval(function() {
+    fetch('/admin/api/health-check')
+        .then(response => response.json())
+        .then(data => {
+            console.log('Health metrics updated');
+        })
+        .catch(error => console.log('Health check failed:', error));
+}, 120000); // 2 minutes
+</script>
+{% endblock %}

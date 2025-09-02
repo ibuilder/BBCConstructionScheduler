@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Company Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i data-feather="briefcase"></i> Company Management</h2>
+        <p class="text-muted">Manage companies and their projects</p>
+    </div>
+    <div>
+        <button class="btn btn-success me-2" onclick="addCompany()">
+            <i data-feather="plus"></i> Add Company
+        </button>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+            <i data-feather="arrow-left"></i> Back to Admin
+        </a>
+    </div>
+</div>
+
+<!-- Company Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-primary">{{ company_stats|length }}</h3>
+                <p class="text-muted mb-0">Total Companies</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-success">
+                    {{ company_stats|selectattr('active_projects', 'greaterthan', 0)|list|length }}
+                </h3>
+                <p class="text-muted mb-0">Active Companies</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-info">
+                    {{ company_stats|sum(attribute='user_count') }}
+                </h3>
+                <p class="text-muted mb-0">Total Users</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-warning">
+                    ${{ "{:,.0f}".format(company_stats|sum(attribute='total_budget')) }}
+                </h3>
+                <p class="text-muted mb-0">Total Budget</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Companies Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="building"></i> Companies Overview</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Company</th>
+                                <th>Code</th>
+                                <th>Users</th>
+                                <th>Projects</th>
+                                <th>Active</th>
+                                <th>Total Budget</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in company_stats %}
+                            <tr>
+                                <td>
+                                    <div>
+                                        <strong>{{ stat.company.name }}</strong>
+                                        {% if stat.company.email %}
+                                        <br><small class="text-muted">{{ stat.company.email }}</small>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ stat.company.code }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ stat.user_count }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">{{ stat.project_count }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">{{ stat.active_projects }}</span>
+                                </td>
+                                <td>
+                                    ${{ "{:,.0f}".format(stat.total_budget) }}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if stat.company.is_active else 'danger' }}">
+                                        {{ 'Active' if stat.company.is_active else 'Inactive' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-primary" 
+                                                onclick="editCompany({{ stat.company.id }})">
+                                            <i data-feather="edit"></i>
+                                        </button>
+                                        <button class="btn btn-outline-info" 
+                                                onclick="viewCompany({{ stat.company.id }})">
+                                            <i data-feather="eye"></i>
+                                        </button>
+                                        {% if not stat.company.is_active %}
+                                        <button class="btn btn-outline-success" 
+                                                onclick="activateCompany({{ stat.company.id }})">
+                                            <i data-feather="play"></i>
+                                        </button>
+                                        {% else %}
+                                        <button class="btn btn-outline-warning" 
+                                                onclick="deactivateCompany({{ stat.company.id }})">
+                                            <i data-feather="pause"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if not company_stats %}
+<div class="text-center py-5">
+    <i data-feather="briefcase" class="text-muted" style="width: 48px; height: 48px;"></i>
+    <h4 class="text-muted mt-3">No companies found</h4>
+    <p class="text-muted">Start by adding your first company.</p>
+    <button class="btn btn-primary" onclick="addCompany()">
+        <i data-feather="plus"></i> Add First Company
+    </button>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+feather.replace();
+
+function addCompany() {
+    // This would open an add company modal or redirect to form
+    alert('Add company functionality would be implemented here');
+}
+
+function editCompany(companyId) {
+    // Edit company modal/form
+    alert(`Edit company ${companyId}`);
+}
+
+function viewCompany(companyId) {
+    // View company details
+    window.location.href = `/admin/companies/${companyId}`;
+}
+
+function activateCompany(companyId) {
+    if (confirm('Are you sure you want to activate this company?')) {
+        fetch(`/admin/api/companies/${companyId}/activate`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Failed to activate company');
+            }
+        });
+    }
+}
+
+function deactivateCompany(companyId) {
+    if (confirm('Are you sure you want to deactivate this company?')) {
+        fetch(`/admin/api/companies/${companyId}/deactivate`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Failed to deactivate company');
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

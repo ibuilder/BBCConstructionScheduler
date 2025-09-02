@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+
+{% block title %}User Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i data-feather="users"></i> User Management</h2>
+        <p class="text-muted">Manage system users and permissions</p>
+    </div>
+    <div>
+        <button class="btn btn-success me-2" onclick="inviteUser()">
+            <i data-feather="user-plus"></i> Invite User
+        </button>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+            <i data-feather="arrow-left"></i> Back to Admin
+        </a>
+    </div>
+</div>
+
+<!-- User Statistics -->
+<div class="row mb-4">
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-primary">{{ user_stats.total }}</h3>
+                <p class="text-muted mb-0 small">Total Users</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-danger">{{ user_stats.admin }}</h3>
+                <p class="text-muted mb-0 small">Admins</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-warning">{{ user_stats.manager }}</h3>
+                <p class="text-muted mb-0 small">Managers</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-info">{{ user_stats.scheduler }}</h3>
+                <p class="text-muted mb-0 small">Schedulers</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-secondary">{{ user_stats.viewer }}</h3>
+                <p class="text-muted mb-0 small">Viewers</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="text-success">{{ user_stats.recent_logins }}</h3>
+                <p class="text-muted mb-0 small">Recent</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Users Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i data-feather="user-check"></i> System Users</h5>
+                <div class="input-group" style="width: 300px;">
+                    <input type="text" class="form-control form-control-sm" 
+                           placeholder="Search users..." id="userSearch">
+                    <button class="btn btn-outline-secondary btn-sm" type="button">
+                        <i data-feather="search"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Company</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users.items %}
+                            <tr>
+                                <td>
+                                    <div>
+                                        <strong>{{ user.username }}</strong>
+                                        <br><small class="text-muted">{{ user.email }}</small>
+                                        {% if user.full_name %}
+                                        <br><small class="text-info">{{ user.full_name }}</small>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if user.company %}
+                                    <span class="badge bg-secondary">{{ user.company.name }}</span>
+                                    {% else %}
+                                    <span class="text-muted">No company</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 
+                                        'danger' if user.role == 'admin' else 
+                                        'warning' if user.role == 'manager' else 
+                                        'info' if user.role == 'scheduler' else 
+                                        'secondary' 
+                                    }}">{{ user.role|title }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if user.is_active else 'danger' }}">
+                                        {{ 'Active' if user.is_active else 'Inactive' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">{{ user.created_at.strftime('%b %d, %Y') }}</small>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-primary" 
+                                                onclick="editUser({{ user.id }})">
+                                            <i data-feather="edit"></i>
+                                        </button>
+                                        <button class="btn btn-outline-info" 
+                                                onclick="viewUser({{ user.id }})">
+                                            <i data-feather="eye"></i>
+                                        </button>
+                                        {% if user.is_active %}
+                                        <button class="btn btn-outline-warning" 
+                                                onclick="deactivateUser({{ user.id }})">
+                                            <i data-feather="user-x"></i>
+                                        </button>
+                                        {% else %}
+                                        <button class="btn btn-outline-success" 
+                                                onclick="activateUser({{ user.id }})">
+                                            <i data-feather="user-check"></i>
+                                        </button>
+                                        {% endif %}
+                                        <button class="btn btn-outline-secondary" 
+                                                onclick="resetPassword({{ user.id }})">
+                                            <i data-feather="key"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                {% if users.pages > 1 %}
+                <nav aria-label="User pagination">
+                    <ul class="pagination pagination-sm justify-content-center">
+                        {% if users.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.users', page=users.prev_num) }}">Previous</a>
+                        </li>
+                        {% endif %}
+                        
+                        {% for page_num in users.iter_pages() %}
+                        {% if page_num %}
+                        {% if page_num != users.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.users', page=page_num) }}">{{ page_num }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">…</span>
+                        </li>
+                        {% endif %}
+                        {% endfor %}
+                        
+                        {% if users.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.users', page=users.next_num) }}">Next</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if not users.items %}
+<div class="text-center py-5">
+    <i data-feather="users" class="text-muted" style="width: 48px; height: 48px;"></i>
+    <h4 class="text-muted mt-3">No users found</h4>
+    <p class="text-muted">Start by inviting your first user.</p>
+    <button class="btn btn-primary" onclick="inviteUser()">
+        <i data-feather="user-plus"></i> Invite First User
+    </button>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+feather.replace();
+
+// Search functionality
+document.getElementById('userSearch').addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase();
+    const rows = document.querySelectorAll('tbody tr');
+    
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(searchTerm) ? '' : 'none';
+    });
+});
+
+function inviteUser() {
+    // This would open an invite user modal
+    alert('Invite user functionality would be implemented here');
+}
+
+function editUser(userId) {
+    // Edit user modal/form
+    alert(`Edit user ${userId}`);
+}
+
+function viewUser(userId) {
+    // View user details
+    window.location.href = `/admin/users/${userId}`;
+}
+
+function activateUser(userId) {
+    if (confirm('Are you sure you want to activate this user?')) {
+        fetch(`/admin/api/users/${userId}/activate`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Failed to activate user');
+            }
+        });
+    }
+}
+
+function deactivateUser(userId) {
+    if (confirm('Are you sure you want to deactivate this user?')) {
+        fetch(`/admin/api/users/${userId}/deactivate`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Failed to deactivate user');
+            }
+        });
+    }
+}
+
+function resetPassword(userId) {
+    if (confirm('Are you sure you want to reset this user\'s password?')) {
+        fetch(`/admin/api/users/${userId}/reset-password`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(`Password reset. New password: ${data.new_password}`);
+            } else {
+                alert('Failed to reset password');
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

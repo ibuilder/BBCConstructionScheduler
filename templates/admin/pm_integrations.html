@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}Project Management Integrations{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i data-feather="clipboard"></i> Project Management Tool Integrations</h2>
+        <p class="text-muted">Connect with popular project management platforms</p>
+    </div>
+    <div>
+        <button class="btn btn-success me-2" onclick="testAllPMIntegrations()">
+            <i data-feather="check-circle"></i> Test All
+        </button>
+        <a href="{{ url_for('admin.integrations') }}" class="btn btn-secondary">
+            <i data-feather="arrow-left"></i> Back to Integrations
+        </a>
+    </div>
+</div>
+
+<!-- PM Tools Grid -->
+<div class="row">
+    {% for tool in pm_tools %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100 pm-tool-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h5 class="card-title">{{ tool.name }}</h5>
+                    <span class="badge bg-{{ 'success' if tool.status == 'configured' else 'warning' }}">
+                        {{ tool.status|replace('_', ' ')|title }}
+                    </span>
+                </div>
+                
+                <p class="card-text text-muted">{{ tool.description }}</p>
+                
+                <div class="mb-3">
+                    <h6>Features:</h6>
+                    <ul class="list-unstyled">
+                        {% for feature in tool.features %}
+                        <li><i data-feather="check" class="text-success me-1" style="width: 16px; height: 16px;"></i> {{ feature }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                
+                <div class="mb-3">
+                    <small class="text-muted">
+                        <strong>Setup:</strong> {{ tool.setup_instructions }}
+                    </small>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    {% if tool.status == 'configured' %}
+                    <button class="btn btn-outline-success btn-sm" onclick="testPMTool('{{ tool.name }}')">
+                        <i data-feather="check"></i> Test Connection
+                    </button>
+                    <button class="btn btn-outline-info btn-sm" onclick="syncPMTool('{{ tool.name }}')">
+                        <i data-feather="refresh-cw"></i> Sync Data
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="configurePMTool('{{ tool.name }}')">
+                        <i data-feather="settings"></i> Reconfigure
+                    </button>
+                    {% else %}
+                    <button class="btn btn-primary btn-sm" onclick="configurePMTool('{{ tool.name }}')">
+                        <i data-feather="plus"></i> Configure
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Integration Help Section -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i data-feather="help-circle"></i> Integration Guide</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Getting Started</h6>
+                        <ol>
+                            <li>Choose your project management tool</li>
+                            <li>Generate API credentials from their platform</li>
+                            <li>Add the credentials to your environment variables</li>
+                            <li>Test the connection</li>
+                            <li>Start syncing your project data</li>
+                        </ol>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Sync Options</h6>
+                        <ul>
+                            <li><strong>One-way sync:</strong> Import tasks from external tool</li>
+                            <li><strong>Two-way sync:</strong> Keep both systems updated</li>
+                            <li><strong>Scheduled sync:</strong> Automatic updates every hour</li>
+                            <li><strong>Manual sync:</strong> Update on demand</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info mt-3">
+                    <h6><i data-feather="info"></i> Supported Data Types</h6>
+                    <p class="mb-0">Projects, Tasks, Assignments, Due Dates, Progress Updates, Comments, File Attachments, Custom Fields</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_styles %}
+<style>
+.pm-tool-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: 1px solid #e9ecef;
+}
+
+.pm-tool-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+feather.replace();
+
+function configurePMTool(toolName) {
+    // Open configuration modal or redirect to configuration page
+    alert(`Configure ${toolName} integration. This would open a configuration form.`);
+}
+
+function testPMTool(toolName) {
+    const button = event.target.closest('button');
+    const originalHTML = button.innerHTML;
+    button.innerHTML = '<i data-feather="loader" class="spinner"></i> Testing...';
+    button.disabled = true;
+    
+    fetch(`/admin/api/pm-tools/test/${encodeURIComponent(toolName)}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            button.innerHTML = '<i data-feather="check"></i> Success';
+            button.className = 'btn btn-success btn-sm';
+        } else {
+            button.innerHTML = '<i data-feather="x"></i> Failed';
+            button.className = 'btn btn-danger btn-sm';
+        }
+        
+        setTimeout(() => {
+            button.innerHTML = originalHTML;
+            button.className = 'btn btn-outline-success btn-sm';
+            button.disabled = false;
+            feather.replace();
+        }, 3000);
+        
+        feather.replace();
+    })
+    .catch(error => {
+        button.innerHTML = '<i data-feather="x"></i> Error';
+        button.className = 'btn btn-danger btn-sm';
+        setTimeout(() => {
+            button.innerHTML = originalHTML;
+            button.className = 'btn btn-outline-success btn-sm';
+            button.disabled = false;
+            feather.replace();
+        }, 3000);
+        feather.replace();
+    });
+}
+
+function syncPMTool(toolName) {
+    if (confirm(`Sync data from ${toolName}? This may take a few minutes.`)) {
+        const button = event.target.closest('button');
+        const originalHTML = button.innerHTML;
+        button.innerHTML = '<i data-feather="loader" class="spinner"></i> Syncing...';
+        button.disabled = true;
+        
+        fetch(`/admin/api/pm-tools/sync/${encodeURIComponent(toolName)}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(`Sync complete! Imported ${data.imported_count} items.`);
+            } else {
+                alert(`Sync failed: ${data.error}`);
+            }
+            button.innerHTML = originalHTML;
+            button.disabled = false;
+            feather.replace();
+        })
+        .catch(error => {
+            alert(`Sync error: ${error.message}`);
+            button.innerHTML = originalHTML;
+            button.disabled = false;
+            feather.replace();
+        });
+    }
+}
+
+function testAllPMIntegrations() {
+    const testButtons = document.querySelectorAll('[onclick^="testPMTool"]');
+    testButtons.forEach((button, index) => {
+        setTimeout(() => {
+            button.click();
+        }, index * 1000); // Stagger tests by 1 second each
+    });
+}
+
+// Add spinner animation
+const style = document.createElement('style');
+style.textContent = `
+    .spinner {
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

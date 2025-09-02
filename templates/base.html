@@ -477,11 +477,11 @@
                             Admin
                         </a>
                         <ul class="dropdown-menu" aria-labelledby="adminDropdown">
-                            <li><a class="dropdown-item" href="{{ url_for('main.admin') }}">
+                            <li><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}">
                                 <i data-feather="bar-chart-2" width="16" height="16" class="me-1"></i> Dashboard
                             </a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('main.admin_connectors') }}">
-                                <i data-feather="link" width="16" height="16" class="me-1"></i> API Connectors
+                            <li><a class="dropdown-item" href="{{ url_for('admin.integrations') }}">
+                                <i data-feather="link" width="16" height="16" class="me-1"></i> Integrations
                             </a></li>
                             <li><a class="dropdown-item" href="{{ url_for('auth.invite_user') }}">
                                 <i data-feather="user-plus" width="16" height="16" class="me-1"></i> Invite Users
