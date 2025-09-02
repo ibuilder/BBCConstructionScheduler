@@ -45,6 +45,10 @@ def create_app():
     }
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16MB max file size
     
+    # Celery configuration  
+    app.config["CELERY_BROKER_URL"] = os.environ.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
+    app.config["CELERY_RESULT_BACKEND"] = os.environ.get('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
+    
     # Initialize extensions
     db.init_app(app)
     migrate.init_app(app, db)

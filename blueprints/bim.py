@@ -131,7 +131,7 @@ def project_models(project_id):
 @bim_bp.route('/upload-model', methods=['POST'])
 @login_required
 def upload_model():
-    """Upload a new BIM model file."""
+    """Upload a new BIM model file with background processing."""
     try:
         ensure_upload_dir()
         
@@ -157,6 +157,7 @@ def upload_model():
         file_extension = ext.lower().replace('.', '')
         max_size = get_file_size_limit(file_extension)
         
+        # For large files, save to temporary location and process in background
         if is_large_bim_file(file_extension):
             # Stream large files to avoid memory issues
             total_size = 0
@@ -204,64 +205,103 @@ def upload_model():
         rotation = parse_transform_data(request.form.get('rotation', '0,0,0'))
         scale = parse_transform_data(request.form.get('scale', '1,1,1'))
         
+        # Create metadata object
+        metadata = {
+            'file_extension': file_extension,
+            'position': position,
+            'rotation': rotation,
+            'scale': scale,
+            'upload_timestamp': datetime.now().isoformat()
+        }
+        
+        # For large BIM files or complex processing, use background task
+        if is_large_bim_file(file_extension) or file_size > 50 * 1024 * 1024:  # 50MB threshold
+            try:
+                from tasks.file_processing import process_bim_upload
+                
+                # Start background processing task
+                task = process_bim_upload.delay(
+                    file_path=file_path,
+                    filename=filename, 
+                    model_name=model_name,
+                    description=description,
+                    project_id=project_id,
+                    user_id=current_user.id,
+                    metadata=metadata
+                )
+                
+                return jsonify({
+                    'success': True,
+                    'message': f'BIM model "{model_name}" is being processed in the background',
+                    'task_id': task.id,
+                    'processing_mode': 'background',
+                    'file_size_mb': round(file_size / (1024*1024), 2),
+                    'estimated_time': estimate_processing_time(file_size, file_extension)
+                })
+                
+            except ImportError:
+                # Fallback to synchronous processing if Celery not available
+                pass
+        
+        # Synchronous processing for smaller files
         # Process file metadata based on type
-        metadata = {}
         if file_extension == 'json':
             # Parse JSON BIM data for metadata
             try:
                 with open(file_path, 'r') as f:
                     json_data = json.load(f)
-                    metadata = {
+                    metadata.update({
                         'type': 'bim_data',
                         'has_geometry': 'geometry' in json_data or 'meshes' in json_data,
                         'has_materials': 'materials' in json_data,
                         'object_count': len(json_data.get('objects', []))
-                    }
+                    })
             except:
-                metadata = {'type': 'generic_json'}
+                metadata.update({'type': 'generic_json'})
         elif file_extension in ['rvt', 'rfa']:
-            metadata = {
+            metadata.update({
                 'type': 'revit_model',
                 'requires_conversion': True,
                 'bim_authoring_tool': 'Autodesk Revit',
                 'supports_parametric_modeling': True
-            }
+            })
         elif file_extension in ['ifc', 'ifcxml']:
-            metadata = {
+            metadata.update({
                 'type': 'ifc_model',
                 'standard': 'Industry Foundation Classes',
                 'interoperable': True,
                 'open_standard': True
-            }
+            })
         elif file_extension in ['nwd', 'nwc', 'nwf']:
-            metadata = {
+            metadata.update({
                 'type': 'navisworks_model',
                 'bim_authoring_tool': 'Autodesk Navisworks',
                 'supports_clash_detection': True,
                 'supports_4d_simulation': True
-            }
+            })
         elif file_extension in ['dwg', 'dxf']:
-            metadata = {
+            metadata.update({
                 'type': 'cad_model',
                 'bim_authoring_tool': 'AutoCAD',
                 'format_type': '2d_3d_cad'
-            }
+            })
         else:
-            metadata = {'type': '3d_model'}
+            metadata.update({'type': '3d_model'})
 
         # Create database record
         bim_model = BIMModel(
             name=model_name,
             description=description,
             file_path=file_path,
-            file_type=file_extension,
+            filename=filename,
             file_size=file_size,
-            project_id=project_id if project_id else None,
-            created_by=current_user.id,
-            position=position,
-            rotation=rotation,
-            scale=scale,
-            bim_metadata=metadata
+            file_type=file_extension,
+            project_id=project_id,
+            uploaded_by_id=current_user.id,
+            position=json.dumps(position),
+            rotation=json.dumps(rotation),
+            scale=json.dumps(scale),
+            bim_metadata=json.dumps(metadata)
         )
         
         db.session.add(bim_model)
@@ -292,11 +332,50 @@ def upload_model():
             elif file_extension in ['dwg', 'dxf']:
                 response_data['note'] = 'CAD file uploaded. Consider linking with BIM models for comprehensive project views.'
         
-        return jsonify(response_data)
+        return jsonify({
+            'success': True,
+            'processing_mode': 'synchronous',
+            'model': {
+                'id': bim_model.id,
+                'name': bim_model.name,
+                'file_path': url_for('static', filename=bim_model.file_path.replace('static/', '')),
+                'file_type': bim_model.file_type,
+                'file_size': bim_model.file_size,
+                'file_size_mb': round(bim_model.file_size / (1024*1024), 2),
+                'is_large_file': is_large_bim_file(bim_model.file_type),
+                'metadata': bim_model.bim_metadata
+            },
+            'message': f'BIM model "{model_name}" uploaded successfully'
+        })
         
     except Exception as e:
-        db.session.rollback()
+        # Clean up file on error
+        if 'file_path' in locals() and os.path.exists(file_path):
+            os.remove(file_path)
         return jsonify({'error': str(e)}), 500
+
+def estimate_processing_time(file_size, file_extension):
+    """Estimate processing time based on file size and type."""
+    # Processing speed estimates (MB per minute)
+    processing_speeds = {
+        'rvt': 10,    # Revit files are complex
+        'ifc': 20,    # IFC files are structured
+        'dwg': 30,    # CAD files are simpler
+        'default': 25
+    }
+    
+    speed = processing_speeds.get(file_extension, processing_speeds['default'])
+    file_size_mb = file_size / (1024 * 1024)
+    estimated_minutes = max(1, int(file_size_mb / speed))
+    
+    if estimated_minutes < 2:
+        return "1-2 minutes"
+    elif estimated_minutes < 5:
+        return "2-5 minutes"
+    elif estimated_minutes < 10:
+        return "5-10 minutes"
+    else:
+        return f"{estimated_minutes} minutes"
 
 @bim_bp.route('/models/<int:model_id>', methods=['DELETE'])
 @login_required
