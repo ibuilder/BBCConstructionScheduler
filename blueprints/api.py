@@ -4,6 +4,7 @@ API blueprint for AJAX endpoints and external integrations.
 
 from flask import Blueprint, request, jsonify, current_app
 from flask_login import login_required, current_user
+from datetime import datetime
 import json
 import os
 
@@ -42,6 +43,161 @@ def update_task_status(task_id):
         return jsonify({'success': True})
     
     return jsonify({'error': 'Invalid status'}), 400
+
+
+@api_bp.route('/tasks/<int:task_id>', methods=['PUT'])
+@login_required
+def update_task_details(task_id):
+    """Update task details via unified editor"""
+    from models import Project, Task
+    from flask import current_app
+    db = current_app.extensions['sqlalchemy']
+    
+    task = Task.query.join(Project).filter(
+        Task.id == task_id,
+        Project.company_id == current_user.company_id
+    ).first_or_404()
+    
+    if current_user.role not in ['admin', 'manager', 'scheduler']:
+        return jsonify({'error': 'Insufficient permissions'}), 403
+    
+    json_data = request.json or {}
+    
+    try:
+        # Update basic fields
+        if 'name' in json_data:
+            task.name = json_data['name']
+        if 'description' in json_data:
+            task.description = json_data['description']
+        if 'status' in json_data:
+            task.status = json_data['status']
+        if 'priority' in json_data:
+            task.priority = json_data['priority']
+        if 'progress' in json_data:
+            task.progress = float(json_data['progress'])
+        if 'duration' in json_data:
+            task.duration = int(json_data['duration'])
+        
+        # Handle date fields
+        if 'start_date' in json_data and json_data['start_date']:
+            task.start_date = datetime.strptime(json_data['start_date'], '%Y-%m-%d').date()
+        if 'end_date' in json_data and json_data['end_date']:
+            task.end_date = datetime.strptime(json_data['end_date'], '%Y-%m-%d').date()
+        
+        # Handle linear schedule specific fields
+        if 'start_location' in json_data:
+            task.start_location = float(json_data['start_location'])
+        if 'end_location' in json_data:
+            task.end_location = float(json_data['end_location'])
+        if 'production_rate' in json_data:
+            task.production_rate = float(json_data['production_rate'])
+        
+        # Handle assignments
+        if 'assigned_to_id' in json_data:
+            if json_data['assigned_to_id']:
+                task.assigned_to_id = int(json_data['assigned_to_id'])
+            else:
+                task.assigned_to_id = None
+        
+        task.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'task': {
+                'id': task.id,
+                'name': task.name,
+                'status': task.status,
+                'priority': task.priority,
+                'progress': task.progress,
+                'start_date': task.start_date.isoformat() if task.start_date else None,
+                'end_date': task.end_date.isoformat() if task.end_date else None,
+                'updated_at': task.updated_at.isoformat()
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 400
+
+
+@api_bp.route('/tasks/<int:task_id>/constraints', methods=['GET'])
+@login_required
+def get_task_constraints(task_id):
+    """Get constraints for a task"""
+    from models import Project, Task
+    
+    task = Task.query.join(Project).filter(
+        Task.id == task_id,
+        Project.company_id == current_user.company_id
+    ).first_or_404()
+    
+    # For now return mock data - could be enhanced with actual constraints model
+    constraints = []
+    if task.constraints:
+        # Assuming constraints is stored as text, parse or return mock data
+        constraints = [
+            {'id': 1, 'description': 'Waiting for materials', 'type': 'materials'},
+            {'id': 2, 'description': 'Equipment availability', 'type': 'equipment'}
+        ]
+    
+    return jsonify(constraints)
+
+
+@api_bp.route('/tasks/<int:task_id>/constraints', methods=['POST'])
+@login_required
+def add_task_constraint(task_id):
+    """Add a constraint to a task"""
+    from models import Project, Task
+    from flask import current_app
+    db = current_app.extensions['sqlalchemy']
+    
+    task = Task.query.join(Project).filter(
+        Task.id == task_id,
+        Project.company_id == current_user.company_id
+    ).first_or_404()
+    
+    if current_user.role not in ['admin', 'manager', 'scheduler']:
+        return jsonify({'error': 'Insufficient permissions'}), 403
+    
+    json_data = request.json or {}
+    constraint_text = json_data.get('description', '')
+    
+    if constraint_text:
+        # For now just append to constraints field (could be enhanced with proper model)
+        current_constraints = task.constraints or ''
+        if current_constraints:
+            current_constraints += '; '
+        current_constraints += constraint_text
+        
+        task.constraints = current_constraints
+        task.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        return jsonify({'success': True, 'id': len(current_constraints.split('; '))})
+    
+    return jsonify({'error': 'No constraint description provided'}), 400
+
+
+@api_bp.route('/users', methods=['GET'])
+@login_required
+def get_users():
+    """Get users for assignment dropdowns"""
+    from models import User
+    
+    users = User.query.filter(
+        User.company_id == current_user.company_id,
+        User._is_active == True
+    ).all()
+    
+    return jsonify([
+        {
+            'id': user.id,
+            'username': user.username,
+            'full_name': user.full_name or user.username
+        }
+        for user in users
+    ])
 
 @api_bp.route('/pull-planning/<int:task_id>/update', methods=['POST'])
 @login_required

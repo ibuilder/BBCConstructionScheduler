@@ -70,52 +70,126 @@ class GanttChart {
     
     setupEventListeners() {
         let isDragging = false;
-        let lastX = 0;
-        let lastY = 0;
+        let isResizing = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let draggedTask = null;
+        let resizeHandle = null;
+        let originalTaskData = null;
         
         this.canvas.addEventListener('mousedown', (e) => {
-            isDragging = true;
-            lastX = e.clientX;
-            lastY = e.clientY;
-            this.canvas.style.cursor = 'grabbing';
-        });
-        
-        this.canvas.addEventListener('mousemove', (e) => {
-            if (isDragging) {
-                const deltaX = e.clientX - lastX;
-                const deltaY = e.clientY - lastY;
-                
-                this.offsetX += deltaX;
-                this.offsetY += deltaY;
-                
-                lastX = e.clientX;
-                lastY = e.clientY;
-                
-                this.draw();
-            } else {
-                // Check if hovering over a task
-                const rect = this.canvas.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
-                
-                const hoveredTask = this.getTaskAtPosition(x, y);
-                this.canvas.style.cursor = hoveredTask ? 'pointer' : 'grab';
-            }
-        });
-        
-        this.canvas.addEventListener('mouseup', () => {
-            isDragging = false;
-            this.canvas.style.cursor = 'grab';
-        });
-        
-        this.canvas.addEventListener('click', (e) => {
             const rect = this.canvas.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
             
             const clickedTask = this.getTaskAtPosition(x, y);
+            
             if (clickedTask) {
-                this.showTaskDetails(clickedTask);
+                // Check if clicking on resize handle
+                const handle = this.getResizeHandle(clickedTask, x, y);
+                
+                if (handle) {
+                    isResizing = true;
+                    resizeHandle = handle;
+                    draggedTask = clickedTask;
+                    originalTaskData = { ...clickedTask };
+                    this.canvas.style.cursor = 'ew-resize';
+                } else {
+                    // Start task drag
+                    isDragging = true;
+                    draggedTask = clickedTask;
+                    originalTaskData = { ...clickedTask };
+                    this.canvas.style.cursor = 'grabbing';
+                }
+                
+                dragStartX = x;
+                dragStartY = y;
+                e.preventDefault();
+            } else {
+                // Pan the chart
+                isDragging = true;
+                dragStartX = e.clientX;
+                dragStartY = e.clientY;
+                this.canvas.style.cursor = 'grabbing';
+            }
+        });
+        
+        this.canvas.addEventListener('mousemove', (e) => {
+            const rect = this.canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            if (isResizing && draggedTask && resizeHandle) {
+                this.handleTaskResize(draggedTask, resizeHandle, x, dragStartX);
+                this.draw();
+            } else if (isDragging && draggedTask) {
+                this.handleTaskDrag(draggedTask, x, y, dragStartX, dragStartY);
+                this.draw();
+            } else if (isDragging) {
+                // Pan the chart
+                const deltaX = e.clientX - dragStartX;
+                const deltaY = e.clientY - dragStartY;
+                
+                this.offsetX += deltaX;
+                this.offsetY += deltaY;
+                
+                dragStartX = e.clientX;
+                dragStartY = e.clientY;
+                
+                this.draw();
+            } else {
+                // Update cursor based on what's under mouse
+                const hoveredTask = this.getTaskAtPosition(x, y);
+                if (hoveredTask) {
+                    const handle = this.getResizeHandle(hoveredTask, x, y);
+                    this.canvas.style.cursor = handle ? 'ew-resize' : 'move';
+                } else {
+                    this.canvas.style.cursor = 'grab';
+                }
+            }
+        });
+        
+        this.canvas.addEventListener('mouseup', (e) => {
+            if (isResizing && draggedTask) {
+                this.finishTaskResize(draggedTask, originalTaskData);
+            } else if (isDragging && draggedTask) {
+                this.finishTaskDrag(draggedTask, originalTaskData);
+            }
+            
+            isDragging = false;
+            isResizing = false;
+            draggedTask = null;
+            resizeHandle = null;
+            originalTaskData = null;
+            this.canvas.style.cursor = 'grab';
+        });
+        
+        this.canvas.addEventListener('click', (e) => {
+            if (!isDragging && !isResizing) {
+                const rect = this.canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const clickedTask = this.getTaskAtPosition(x, y);
+                if (clickedTask) {
+                    if (e.detail === 2) { // Double click
+                        this.showTaskDetails(clickedTask);
+                    } else {
+                        // Single click - select task
+                        if (scheduleEditor) {
+                            const fakeEvent = {
+                                target: { 
+                                    closest: () => ({ dataset: { taskId: clickedTask.id } }),
+                                    classList: { contains: () => true }
+                                },
+                                ctrlKey: e.ctrlKey,
+                                metaKey: e.metaKey,
+                                shiftKey: e.shiftKey
+                            };
+                            scheduleEditor.handleTaskSelection(fakeEvent);
+                        }
+                    }
+                }
             }
         });
         
@@ -371,48 +445,12 @@ class GanttChart {
     }
     
     showTaskDetails(task) {
-        const modal = document.getElementById('taskModal');
-        const title = document.getElementById('taskModalTitle');
-        const body = document.getElementById('taskModalBody');
-        const editBtn = document.getElementById('editTaskBtn');
-        
-        title.textContent = task.name;
-        
-        body.innerHTML = `
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="text-muted small">Status</label>
-                    <p><span class="badge bg-${task.status === 'completed' ? 'success' : task.status === 'in_progress' ? 'primary' : 'secondary'}">${task.status.replace('_', ' ')}</span></p>
-                </div>
-                <div class="col-md-6">
-                    <label class="text-muted small">Priority</label>
-                    <p><span class="badge bg-${task.priority === 'critical' ? 'danger' : task.priority === 'high' ? 'warning' : 'secondary'}">${task.priority}</span></p>
-                </div>
-                <div class="col-md-6">
-                    <label class="text-muted small">Start Date</label>
-                    <p>${task.startDate.toLocaleDateString()}</p>
-                </div>
-                <div class="col-md-6">
-                    <label class="text-muted small">End Date</label>
-                    <p>${task.endDate.toLocaleDateString()}</p>
-                </div>
-                <div class="col-md-6">
-                    <label class="text-muted small">Progress</label>
-                    <div class="progress mb-2">
-                        <div class="progress-bar" style="width: ${task.progress}%"></div>
-                    </div>
-                    <small>${task.progress}% complete</small>
-                </div>
-                <div class="col-md-6">
-                    <label class="text-muted small">Assigned To</label>
-                    <p>${task.assigned_to || 'Unassigned'}</p>
-                </div>
-            </div>
-        `;
-        
-        editBtn.href = `/tasks/${task.id}/edit`;
-        
-        new bootstrap.Modal(modal).show();
+        // Use the new unified schedule editor for quick editing
+        const rect = this.canvas.getBoundingClientRect();
+        scheduleEditor.showQuickEditor(task.id, {
+            x: rect.left + 100,
+            y: rect.top + 100
+        });
     }
     
     zoomIn() {
@@ -457,5 +495,131 @@ class GanttChart {
         document.getElementById('projectDuration').textContent = projectDurationDays;
         document.getElementById('completedTasks').textContent = completedTasks;
         document.getElementById('overdueTasks').textContent = overdueTasks;
+    }
+    
+    // Enhanced Task Interaction Methods
+    getResizeHandle(task, x, y) {
+        const taskRect = this.getTaskRect(task);
+        if (!taskRect) return null;
+        
+        const handleWidth = 8;
+        
+        // Left handle
+        if (x >= taskRect.x - handleWidth/2 && x <= taskRect.x + handleWidth/2 &&
+            y >= taskRect.y && y <= taskRect.y + taskRect.height) {
+            return 'left';
+        }
+        
+        // Right handle  
+        if (x >= taskRect.x + taskRect.width - handleWidth/2 && x <= taskRect.x + taskRect.width + handleWidth/2 &&
+            y >= taskRect.y && y <= taskRect.y + taskRect.height) {
+            return 'right';
+        }
+        
+        return null;
+    }
+    
+    getTaskRect(task) {
+        if (!task || !task.startDate || !task.endDate) return null;
+        
+        const taskIndex = this.tasks.findIndex(t => t.id === task.id);
+        if (taskIndex === -1) return null;
+        
+        const y = this.timelineHeight + taskIndex * (this.taskHeight + this.taskSpacing) + this.offsetY;
+        const startX = this.taskNameWidth + ((task.startDate - this.projectStart) / (1000 * 60 * 60 * 24)) * this.dayWidth + this.offsetX;
+        const width = ((task.endDate - task.startDate) / (1000 * 60 * 60 * 24)) * this.dayWidth;
+        
+        return {
+            x: startX,
+            y: y,
+            width: width,
+            height: this.taskHeight
+        };
+    }
+    
+    handleTaskResize(task, handle, currentX, startX) {
+        const deltaX = currentX - startX;
+        const deltaDays = Math.round(deltaX / this.dayWidth);
+        
+        if (handle === 'left') {
+            // Resize from start
+            const newStartDate = new Date(task.startDate.getTime() + deltaDays * 24 * 60 * 60 * 1000);
+            if (newStartDate < task.endDate) {
+                task.startDate = newStartDate;
+                task.start = this.formatDate(newStartDate);
+            }
+        } else if (handle === 'right') {
+            // Resize from end
+            const newEndDate = new Date(task.endDate.getTime() + deltaDays * 24 * 60 * 60 * 1000);
+            if (newEndDate > task.startDate) {
+                task.endDate = newEndDate;
+                task.end = this.formatDate(newEndDate);
+            }
+        }
+        
+        // Update duration
+        task.duration = Math.ceil((task.endDate - task.startDate) / (1000 * 60 * 60 * 24));
+    }
+    
+    handleTaskDrag(task, currentX, currentY, startX, startY) {
+        const deltaX = currentX - startX;
+        const deltaDays = Math.round(deltaX / this.dayWidth);
+        
+        if (deltaDays !== 0) {
+            const dayDelta = deltaDays * 24 * 60 * 60 * 1000;
+            task.startDate = new Date(task.startDate.getTime() + dayDelta);
+            task.endDate = new Date(task.endDate.getTime() + dayDelta);
+            task.start = this.formatDate(task.startDate);
+            task.end = this.formatDate(task.endDate);
+        }
+    }
+    
+    finishTaskResize(task, originalData) {
+        const changes = {
+            start_date: task.start,
+            end_date: task.end,
+            duration: task.duration
+        };
+        
+        this.saveTaskChanges(task.id, changes, originalData);
+    }
+    
+    finishTaskDrag(task, originalData) {
+        const changes = {
+            start_date: task.start,
+            end_date: task.end
+        };
+        
+        this.saveTaskChanges(task.id, changes, originalData);
+    }
+    
+    saveTaskChanges(taskId, changes, originalData) {
+        if (scheduleEditor) {
+            scheduleEditor.updateTask(taskId, changes).catch(() => {
+                // Revert on error
+                const task = this.tasks.find(t => t.id === taskId);
+                if (task && originalData) {
+                    Object.assign(task, originalData);
+                    this.draw();
+                }
+            });
+        }
+    }
+    
+    formatDate(date) {
+        return date.toISOString().split('T')[0];
+    }
+    
+    refresh() {
+        // Refresh task data from server
+        if (this.projectId) {
+            fetch(`/api/projects/${this.projectId}/gantt-data`)
+                .then(response => response.json())
+                .then(data => {
+                    this.tasks = data.tasks;
+                    this.calculateDimensions();
+                    this.draw();
+                });
+        }
     }
 }

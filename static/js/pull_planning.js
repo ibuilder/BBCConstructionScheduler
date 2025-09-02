@@ -216,49 +216,16 @@ class PullPlanningBoard {
     }
     
     showTaskDetails(taskId) {
-        // Find task data (this would typically come from a data source)
+        // Use the new unified schedule editor for quick editing
         const taskCard = document.querySelector(`[data-task-id="${taskId}"]`);
-        const taskName = taskCard.querySelector('h6').textContent;
+        const rect = taskCard.getBoundingClientRect();
         
-        const modal = document.getElementById('taskModal');
-        const title = document.getElementById('taskModalTitle');
-        const body = document.getElementById('taskModalBody');
-        const editBtn = document.getElementById('editTaskBtn');
-        
-        title.textContent = `Task Details - ${taskName}`;
-        
-        // This would typically fetch detailed task data from the server
-        body.innerHTML = `
-            <div class="row g-3">
-                <div class="col-12">
-                    <h6>Pull Planning Status</h6>
-                    <div class="mb-3">
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="canDoToggle">
-                            <label class="form-check-label" for="canDoToggle">Can Do</label>
-                        </div>
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="willDoToggle">
-                            <label class="form-check-label" for="willDoToggle">Will Do</label>
-                        </div>
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="didDoToggle">
-                            <label class="form-check-label" for="didDoToggle">Did Do</label>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-12">
-                    <label class="form-label">Constraints</label>
-                    <textarea class="form-control" rows="3" placeholder="List any constraints or blockers..."></textarea>
-                </div>
-            </div>
-        `;
-        
-        editBtn.onclick = () => {
-            window.location.href = `/tasks/${taskId}/edit`;
-        };
-        
-        new bootstrap.Modal(modal).show();
+        if (scheduleEditor) {
+            scheduleEditor.showQuickEditor(taskId, {
+                x: rect.left + rect.width / 2,
+                y: rect.top + rect.height
+            });
+        }
     }
     
     showContextMenu(e, taskId) {
@@ -481,5 +448,270 @@ class PullPlanningBoard {
         document.getElementById('weeklyCommitments').innerHTML = '<p class="text-muted">No commitments for this week</p>';
         document.getElementById('nextWeekPlanning').innerHTML = '<p class="text-muted">No tasks planned for next week</p>';
         document.getElementById('weeklyConstraints').innerHTML = '<p class="text-muted">No active constraints</p>';
+    }
+    
+    // Enhanced Pull Planning Methods
+    enableBulkSelection() {
+        const cards = document.querySelectorAll('.task-card');
+        
+        cards.forEach(card => {
+            // Add task-item class for unified selection
+            card.classList.add('task-item');
+            
+            // Add click handler for multi-selection
+            card.addEventListener('click', (e) => {
+                if (e.ctrlKey || e.metaKey || e.shiftKey) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    if (scheduleEditor) {
+                        scheduleEditor.handleTaskSelection(e);
+                    }
+                }
+            });
+            
+            // Add context menu
+            card.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                const taskId = card.dataset.taskId;
+                this.showContextMenu(taskId, { x: e.clientX, y: e.clientY });
+            });
+        });
+    }
+    
+    showContextMenu(taskId, position) {
+        const menu = document.createElement('div');
+        menu.className = 'context-menu';
+        menu.style.left = position.x + 'px';
+        menu.style.top = position.y + 'px';
+        
+        menu.innerHTML = `
+            <div class="menu-item" onclick="scheduleEditor.showQuickEditor('${taskId}', {x: ${position.x}, y: ${position.y}})">
+                <i data-feather="edit" width="14" height="14" class="me-2"></i>
+                Quick Edit
+            </div>
+            <div class="menu-item" onclick="this.editConstraints('${taskId}')">
+                <i data-feather="alert-triangle" width="14" height="14" class="me-2"></i>
+                Edit Constraints
+            </div>
+            <div class="menu-item" onclick="this.updatePullStatus('${taskId}')">
+                <i data-feather="check-circle" width="14" height="14" class="me-2"></i>
+                Update Status
+            </div>
+            <div class="menu-item" onclick="this.moveToColumn('${taskId}')">
+                <i data-feather="arrow-right" width="14" height="14" class="me-2"></i>
+                Move To...
+            </div>
+            <div class="menu-item danger" onclick="this.deleteTask('${taskId}')">
+                <i data-feather="trash-2" width="14" height="14" class="me-2"></i>
+                Delete
+            </div>
+        `;
+        
+        document.body.appendChild(menu);
+        
+        // Remove menu when clicking elsewhere
+        const removeMenu = (e) => {
+            if (!menu.contains(e.target)) {
+                document.body.removeChild(menu);
+                document.removeEventListener('click', removeMenu);
+            }
+        };
+        
+        setTimeout(() => {
+            document.addEventListener('click', removeMenu);
+        }, 0);
+        
+        // Replace feather icons
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    }
+    
+    editConstraints(taskId) {
+        const modal = document.createElement('div');
+        modal.className = 'modal fade';
+        modal.innerHTML = `
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Edit Constraints</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Current Constraints</label>
+                            <div id="constraintsList" class="constraint-tags mb-2"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Add New Constraint</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="newConstraint" placeholder="Describe constraint...">
+                                <button class="btn btn-outline-secondary" onclick="this.addConstraint('${taskId}')">
+                                    <i data-feather="plus" width="16" height="16"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Constraint Type</label>
+                            <select class="form-select" id="constraintType">
+                                <option value="materials">Materials</option>
+                                <option value="labor">Labor</option>
+                                <option value="equipment">Equipment</option>
+                                <option value="permits">Permits</option>
+                                <option value="weather">Weather</option>
+                                <option value="dependencies">Dependencies</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" onclick="this.saveConstraints('${taskId}')">Save Changes</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(modal);
+        const bootstrapModal = new bootstrap.Modal(modal);
+        bootstrapModal.show();
+        
+        // Load existing constraints
+        this.loadTaskConstraints(taskId);
+        
+        modal.addEventListener('hidden.bs.modal', () => {
+            document.body.removeChild(modal);
+        });
+        
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    }
+    
+    loadTaskConstraints(taskId) {
+        fetch(`/api/tasks/${taskId}/constraints`)
+            .then(response => response.json())
+            .then(constraints => {
+                const list = document.getElementById('constraintsList');
+                list.innerHTML = constraints.map(constraint => `
+                    <span class="constraint-tag" data-constraint-id="${constraint.id}">
+                        ${constraint.description}
+                        <span class="remove-constraint" onclick="this.removeConstraint(${constraint.id})">&times;</span>
+                    </span>
+                `).join('');
+            })
+            .catch(error => console.error('Error loading constraints:', error));
+    }
+    
+    addConstraint(taskId) {
+        const input = document.getElementById('newConstraint');
+        const type = document.getElementById('constraintType');
+        
+        if (input.value.trim()) {
+            const constraint = {
+                description: input.value.trim(),
+                type: type.value,
+                task_id: taskId
+            };
+            
+            fetch(`/api/tasks/${taskId}/constraints`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('meta[name=csrf-token]')?.getAttribute('content')
+                },
+                body: JSON.stringify(constraint)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    input.value = '';
+                    this.loadTaskConstraints(taskId);
+                    this.updateTaskDisplay(taskId);
+                }
+            })
+            .catch(error => console.error('Error adding constraint:', error));
+        }
+    }
+    
+    updatePullStatus(taskId) {
+        const modal = document.createElement('div');
+        modal.className = 'modal fade';
+        modal.innerHTML = `
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Update Pull Planning Status</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="canDoStatus">
+                                    <label class="form-check-label" for="canDoStatus">Can Do</label>
+                                </div>
+                                <small class="text-muted">All prerequisites are met</small>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="willDoStatus">
+                                    <label class="form-check-label" for="willDoStatus">Will Do</label>
+                                </div>
+                                <small class="text-muted">Committed to complete</small>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="didDoStatus">
+                                    <label class="form-check-label" for="didDoStatus">Did Do</label>
+                                </div>
+                                <small class="text-muted">Work has been completed</small>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="mb-3">
+                            <label class="form-label">Progress Percentage</label>
+                            <input type="range" class="form-range" id="progressSlider" min="0" max="100" step="5">
+                            <div class="d-flex justify-content-between">
+                                <small>0%</small>
+                                <small id="progressValue">0%</small>
+                                <small>100%</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" onclick="this.savePullStatus('${taskId}')">Update Status</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(modal);
+        const bootstrapModal = new bootstrap.Modal(modal);
+        bootstrapModal.show();
+        
+        // Load current status and setup interactions
+        this.loadTaskPullStatus(taskId);
+        this.setupProgressSlider();
+        
+        modal.addEventListener('hidden.bs.modal', () => {
+            document.body.removeChild(modal);
+        });
+    }
+    
+    setupProgressSlider() {
+        const slider = document.getElementById('progressSlider');
+        const valueDisplay = document.getElementById('progressValue');
+        
+        slider.addEventListener('input', () => {
+            valueDisplay.textContent = slider.value + '%';
+        });
+    }
+    
+    refresh() {
+        // Refresh pull planning board
+        location.reload();
     }
 }

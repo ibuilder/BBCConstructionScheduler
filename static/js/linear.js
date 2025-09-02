@@ -369,25 +369,110 @@ class LinearSchedule {
     }
     
     setupInteractions() {
-        // Add click handlers to task lines
-        this.svg.addEventListener('click', (e) => {
-            if (e.target.classList.contains('activity-line')) {
-                const taskId = e.target.getAttribute('data-task-id');
-                const task = this.tasks.find(t => t.id == taskId);
-                if (task) {
-                    this.showTaskDetails(task);
+        let isDragging = false;
+        let draggedPoint = null;
+        let draggedTask = null;
+        let originalData = null;
+        
+        // Mouse down - start drag
+        this.svg.addEventListener('mousedown', (e) => {
+            const controlPoint = e.target.closest('.control-point');
+            
+            if (controlPoint) {
+                isDragging = true;
+                draggedPoint = controlPoint;
+                draggedTask = this.tasks.find(t => t.id == controlPoint.dataset.taskId);
+                originalData = { ...draggedTask };
+                
+                e.preventDefault();
+                this.svg.style.cursor = 'grabbing';
+            }
+        });
+        
+        // Mouse move - handle drag
+        this.svg.addEventListener('mousemove', (e) => {
+            if (isDragging && draggedPoint && draggedTask) {
+                const rect = this.svg.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // Convert screen coordinates to data coordinates
+                const newDate = this.xToTime(x);
+                const newLocation = this.yToLocation(y);
+                
+                if (draggedPoint.dataset.point === 'start') {
+                    draggedTask.start_date = newDate.toISOString().split('T')[0];
+                    draggedTask.start_location = Math.max(0, newLocation);
+                } else if (draggedPoint.dataset.point === 'end') {
+                    draggedTask.end_date = newDate.toISOString().split('T')[0];
+                    draggedTask.end_location = Math.max(0, newLocation);
+                }
+                
+                // Recalculate production rate
+                const duration = (new Date(draggedTask.end_date) - new Date(draggedTask.start_date)) / (1000 * 60 * 60 * 24);
+                const distance = Math.abs(draggedTask.end_location - draggedTask.start_location);
+                draggedTask.production_rate = duration > 0 ? distance / duration : 0;
+                
+                this.draw();
+            } else {
+                // Update cursor based on what's under mouse
+                const controlPoint = e.target.closest('.control-point');
+                const taskLine = e.target.closest('.linear-task-line, .activity-line');
+                
+                if (controlPoint) {
+                    this.svg.style.cursor = 'grab';
+                } else if (taskLine) {
+                    this.svg.style.cursor = 'pointer';
+                } else {
+                    this.svg.style.cursor = 'default';
                 }
             }
         });
         
-        // Add hover effects
-        this.svg.addEventListener('mouseover', (e) => {
-            if (e.target.classList.contains('activity-line')) {
-                e.target.setAttribute('stroke-width', '5');
+        // Mouse up - finish drag
+        this.svg.addEventListener('mouseup', (e) => {
+            if (isDragging && draggedTask && originalData) {
+                this.finishTaskEdit(draggedTask, originalData);
+            }
+            
+            isDragging = false;
+            draggedPoint = null;
+            draggedTask = null;
+            originalData = null;
+            this.svg.style.cursor = 'default';
+        });
+        
+        // Click handler for task selection and details
+        this.svg.addEventListener('click', (e) => {
+            if (!isDragging) {
+                const taskElement = e.target.closest('.linear-task, .linear-task-line, .activity-line');
+                if (taskElement) {
+                    const taskId = taskElement.dataset.taskId || taskElement.getAttribute('data-task-id');
+                    const task = this.tasks.find(t => t.id == taskId);
+                    if (task) {
+                        if (e.detail === 2) { // Double click
+                            this.showTaskDetails(task);
+                        } else {
+                            // Single click - select task
+                            this.selectTask(task);
+                        }
+                    }
+                }
             }
         });
         
-        this.svg.addEventListener('mouseout', (e) => {
+        // Context menu for quick actions
+        this.svg.addEventListener('contextmenu', (e) => {
+            const taskElement = e.target.closest('.linear-task, .linear-task-line, .activity-line');
+            if (taskElement) {
+                e.preventDefault();
+                const taskId = taskElement.dataset.taskId || taskElement.getAttribute('data-task-id');
+                this.showContextMenu(taskId, { x: e.clientX, y: e.clientY });
+            }
+        });
+        
+        // Add hover effects  
+        this.svg.addEventListener('mouseover', (e) => {
             if (e.target.classList.contains('activity-line')) {
                 e.target.setAttribute('stroke-width', '3');
             }
@@ -528,5 +613,131 @@ class LinearSchedule {
         document.getElementById('totalDistance').textContent = totalDistance.toFixed(1);
         document.getElementById('avgProductionRate').textContent = avgProductionRate.toFixed(2);
         document.getElementById('totalDuration').textContent = totalDuration + ' days';
+    }
+    
+    // Enhanced Linear Schedule Methods
+    xToTime(x) {
+        const elapsed = ((x - this.margins.left) / this.chartWidth) * this.timeRange;
+        return new Date(this.minDate.getTime() + elapsed);
+    }
+    
+    yToLocation(y) {
+        const normalized = 1 - ((y - this.margins.top) / this.chartHeight);
+        return this.minLocation + (normalized * this.locationRange);
+    }
+    
+    selectTask(task) {
+        // Remove previous selections
+        this.svg.querySelectorAll('.linear-task-line.selected, .activity-line.selected').forEach(line => {
+            line.classList.remove('selected');
+        });
+        
+        // Add selection to current task
+        const taskLine = this.svg.querySelector(`[data-task-id="${task.id}"]`);
+        if (taskLine) {
+            taskLine.classList.add('selected');
+        }
+        
+        // Notify schedule editor
+        if (scheduleEditor) {
+            const fakeEvent = {
+                target: { 
+                    closest: () => ({ dataset: { taskId: task.id } }),
+                    classList: { contains: () => true }
+                },
+                ctrlKey: false,
+                metaKey: false,
+                shiftKey: false
+            };
+            scheduleEditor.handleTaskSelection(fakeEvent);
+        }
+    }
+    
+    finishTaskEdit(task, originalData) {
+        const changes = {
+            start_date: task.start_date,
+            end_date: task.end_date,
+            start_location: task.start_location,
+            end_location: task.end_location,
+            production_rate: task.production_rate
+        };
+        
+        if (scheduleEditor) {
+            scheduleEditor.updateTask(task.id, changes).catch(() => {
+                // Revert on error
+                Object.assign(task, originalData);
+                this.draw();
+            });
+        }
+    }
+    
+    showContextMenu(taskId, position) {
+        const menu = document.createElement('div');
+        menu.className = 'context-menu';
+        menu.style.left = position.x + 'px';
+        menu.style.top = position.y + 'px';
+        
+        menu.innerHTML = `
+            <div class="menu-item" onclick="scheduleEditor.showQuickEditor('${taskId}', {x: ${position.x}, y: ${position.y}})">
+                <i data-feather="edit" width="14" height="14" class="me-2"></i>
+                Quick Edit
+            </div>
+            <div class="menu-item" onclick="window.location.href='/tasks/${taskId}/edit'">
+                <i data-feather="edit-2" width="14" height="14" class="me-2"></i>
+                Full Edit
+            </div>
+            <div class="menu-item" onclick="this.duplicateTask('${taskId}')">
+                <i data-feather="copy" width="14" height="14" class="me-2"></i>
+                Duplicate
+            </div>
+            <div class="menu-item danger" onclick="this.deleteTask('${taskId}')">
+                <i data-feather="trash-2" width="14" height="14" class="me-2"></i>
+                Delete
+            </div>
+        `;
+        
+        document.body.appendChild(menu);
+        
+        // Remove menu when clicking elsewhere
+        const removeMenu = (e) => {
+            if (!menu.contains(e.target)) {
+                document.body.removeChild(menu);
+                document.removeEventListener('click', removeMenu);
+            }
+        };
+        
+        setTimeout(() => {
+            document.addEventListener('click', removeMenu);
+        }, 0);
+        
+        // Replace feather icons
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    }
+    
+    showTaskDetails(task) {
+        // Use the new unified schedule editor for quick editing
+        const rect = this.svg.getBoundingClientRect();
+        if (scheduleEditor) {
+            scheduleEditor.showQuickEditor(task.id, {
+                x: rect.left + 100,
+                y: rect.top + 100
+            });
+        }
+    }
+    
+    refresh() {
+        // Refresh task data from server
+        if (this.projectId) {
+            fetch(`/api/projects/${this.projectId}/linear-data`)
+                .then(response => response.json())
+                .then(data => {
+                    this.tasks = data.tasks;
+                    this.calculateDimensions();
+                    this.setupScales();
+                    this.draw();
+                });
+        }
     }
 }
