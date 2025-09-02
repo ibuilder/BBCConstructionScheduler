@@ -2,7 +2,7 @@
 Microsoft Azure integration for AI analytics, Data Lakes, and Foundry services.
 """
 
-from flask import Blueprint, request, jsonify, render_template
+from flask import Blueprint, request, jsonify, render_template, redirect, url_for
 from flask_login import login_required, current_user
 import os
 import json

@@ -47,12 +47,13 @@ def process_bim_upload(self, file_path, filename, model_name, description, proje
         bim_model.file_size = file_size
         bim_model.file_type = file_extension
         bim_model.project_id = project_id
+        bim_model.created_by = user_id  # Use created_by instead of uploaded_by_id
         bim_model.uploaded_by_id = user_id
-        bim_model.metadata = json.dumps(metadata)
+        bim_model.file_metadata = metadata  # Store as JSON object directly
         
         if processing_result:
             bim_model.processing_status = 'completed'
-            bim_model.processing_result = json.dumps(processing_result)
+            bim_model.processing_result = processing_result  # Store as JSON object directly
         else:
             bim_model.processing_status = 'uploaded'
             

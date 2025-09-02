@@ -13,59 +13,30 @@ reports_bp = Blueprint('reports', __name__, url_prefix='/reports')
 @reports_bp.route('/')
 @login_required
 def dashboard():
-    """Main reports dashboard with overall health metrics."""
-    # Import models here to avoid circular imports
-    from models import Project, Task, Resource, User, Company, ScheduleSnapshot
+    """Optimized main reports dashboard with minimal database queries."""
+    # Use optimized service class
+    from services.report_service import ReportService
     
-    # Get user's company projects
-    projects = Project.query.filter_by(company_id=current_user.company_id).all()
-    
-    # Overall statistics
-    total_projects = len(projects)
-    active_projects = len([p for p in projects if p.status == 'active'])
-    completed_projects = len([p for p in projects if p.status == 'completed'])
-    delayed_projects = []
-    
-    # Calculate project health metrics
-    project_health_data = []
-    overall_health_score = 0
-    
-    for project in projects:
-        health_metrics = calculate_project_health(project)
-        project_health_data.append({
-            'project': project,
-            'health_score': health_metrics['health_score'],
-            'tasks_behind': health_metrics['tasks_behind'],
-            'budget_variance': health_metrics['budget_variance'],
-            'completion_percentage': health_metrics['completion_percentage'],
-            'critical_issues': health_metrics['critical_issues']
-        })
-        
-        overall_health_score += health_metrics['health_score']
-        
-        # Check if project is delayed
-        if health_metrics['health_score'] < 70:
-            delayed_projects.append(project)
-    
-    if total_projects > 0:
-        overall_health_score = overall_health_score / total_projects
-    
-    # Get critical alerts
-    critical_alerts = get_critical_alerts(current_user.company_id)
-    
-    # Resource utilization
-    resource_metrics = calculate_resource_utilization(current_user.company_id)
+    report_service = ReportService(current_user.company_id)
+    dashboard_data = report_service.get_dashboard_data()
     
     return render_template('reports/dashboard.html',
-                         projects=projects,
-                         total_projects=total_projects,
-                         active_projects=active_projects,
-                         completed_projects=completed_projects,
-                         delayed_projects=delayed_projects,
-                         project_health_data=project_health_data,
-                         overall_health_score=overall_health_score,
-                         critical_alerts=critical_alerts,
-                         resource_metrics=resource_metrics)
+                         projects=dashboard_data['projects'],
+                         total_projects=dashboard_data['total_projects'],
+                         active_projects=dashboard_data['active_projects'],
+                         completed_projects=dashboard_data['completed_projects'],
+                         delayed_projects=[p for p in dashboard_data['projects'] if p.get('health_score', 100) < 70],
+                         project_health_data=[{
+                             'project': p,
+                             'health_score': p.get('health_score', 100),
+                             'tasks_behind': p.get('overdue_tasks', 0),
+                             'budget_variance': p.get('budget_variance', 0),
+                             'completion_percentage': p.get('avg_progress', 0),
+                             'critical_issues': []
+                         } for p in dashboard_data['projects']],
+                         overall_health_score=dashboard_data['overall_health_score'],
+                         critical_alerts=dashboard_data['critical_alerts'],
+                         resource_metrics=dashboard_data['resource_metrics'])
 
 @reports_bp.route('/project/<int:project_id>')
 @login_required

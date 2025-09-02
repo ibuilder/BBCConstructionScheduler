@@ -267,12 +267,18 @@ class BIMModel(db.Model):
     name = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text)
     file_path = db.Column(db.String(500), nullable=False)
+    filename = db.Column(db.String(255), nullable=False)  # Original filename
     file_type = db.Column(db.String(10), nullable=False)  # gltf, fbx, obj, etc.
     file_size = db.Column(db.BigInteger)  # File size in bytes
     project_id = db.Column(db.Integer, db.ForeignKey('projects.id'), nullable=True)
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    uploaded_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)  # For compatibility
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Processing status and results
+    processing_status = db.Column(db.String(50), default='uploaded')  # uploaded, processing, completed, failed
+    processing_result = db.Column(JSON)  # Processing results and metadata
     
     # 3D Transform properties (stored as JSON arrays [x, y, z])
     position = db.Column(JSON, default=[0, 0, 0])
@@ -280,11 +286,13 @@ class BIMModel(db.Model):
     scale = db.Column(JSON, default=[1, 1, 1])
     
     # BIM Metadata  
+    file_metadata = db.Column(JSON)  # General file metadata
     bim_metadata = db.Column(JSON)  # Additional model metadata (materials, textures, etc.)
     is_active = db.Column(db.Boolean, default=True)
     
     # Relationships
-    creator = db.relationship('User', backref='created_bim_models')
+    creator = db.relationship('User', foreign_keys=[created_by], backref='created_bim_models')
+    uploader = db.relationship('User', foreign_keys=[uploaded_by_id], backref='uploaded_bim_models')
     annotations = db.relationship('BIMAnnotation', backref='model', lazy=True, cascade='all, delete-orphan')
 
 
