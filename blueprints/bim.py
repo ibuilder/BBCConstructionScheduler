@@ -19,11 +19,61 @@ bim_bp = Blueprint('bim', __name__, url_prefix='/bim')
 
 # Configuration
 UPLOAD_FOLDER = 'static/uploads/bim'
-ALLOWED_EXTENSIONS = {'gltf', 'glb', 'fbx', 'obj', 'dae', 'json', '3ds', 'ply', 'stl'}
+ALLOWED_EXTENSIONS = {
+    # 3D model formats
+    'gltf', 'glb', 'fbx', 'obj', 'dae', '3ds', 'ply', 'stl',
+    # BIM and CAD formats
+    'rvt',  # Autodesk Revit files
+    'ifc', 'ifcxml',  # Industry Foundation Classes (open BIM standard)
+    'json', 'geojson',  # BIM data and geometric data
+    'dwg', 'dxf',  # AutoCAD formats
+    'step', 'stp', 'iges', 'igs',  # CAD exchange formats
+    'nwd', 'nwc', 'nwf',  # Navisworks formats
+    'skp',  # SketchUp files
+    '3dm', 'rhino',  # Rhino 3D files
+    'rfa',  # Revit families
+    'dgn',  # MicroStation files
+    'max',  # 3ds Max files
+    'blend',  # Blender files
+    'c4d'   # Cinema 4D files
+}
+
+# File size limits for different file types (in bytes)
+FILE_SIZE_LIMITS = {
+    # Large BIM files
+    'rvt': 1024 * 1024 * 1024,  # 1GB for Revit files
+    'ifc': 512 * 1024 * 1024,   # 512MB for IFC files
+    'ifcxml': 512 * 1024 * 1024,
+    'nwd': 512 * 1024 * 1024,   # 512MB for Navisworks files
+    'nwc': 512 * 1024 * 1024,
+    'nwf': 256 * 1024 * 1024,
+    # Medium files
+    'dwg': 256 * 1024 * 1024,   # 256MB for CAD files
+    'dxf': 256 * 1024 * 1024,
+    'step': 256 * 1024 * 1024,
+    'stp': 256 * 1024 * 1024,
+    'iges': 256 * 1024 * 1024,
+    'igs': 256 * 1024 * 1024,
+    # Standard 3D files
+    'default': 100 * 1024 * 1024  # 100MB for other formats
+}
 
 def ensure_upload_dir():
     """Ensure the upload directory exists."""
     Path(UPLOAD_FOLDER).mkdir(parents=True, exist_ok=True)
+
+def allowed_file(filename):
+    """Check if file extension is allowed."""
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+def get_file_size_limit(file_extension):
+    """Get file size limit based on file extension."""
+    return FILE_SIZE_LIMITS.get(file_extension.lower(), FILE_SIZE_LIMITS['default'])
+
+def is_large_bim_file(file_extension):
+    """Check if file is a large BIM file that needs special processing."""
+    large_formats = {'rvt', 'ifc', 'ifcxml', 'nwd', 'nwc', 'dwg', 'step', 'stp', 'iges', 'igs'}
+    return file_extension.lower() in large_formats
 
 @bim_bp.route('/')
 @login_required
@@ -66,10 +116,15 @@ def project_models(project_id):
             'name': m.name,
             'file_path': url_for('static', filename=m.file_path.replace('static/', '')),
             'file_type': m.file_type,
+            'file_size': m.file_size,
+            'file_size_mb': round(m.file_size / (1024*1024), 2) if m.file_size else 0,
             'position': m.position,
             'rotation': m.rotation,
             'scale': m.scale,
-            'created_at': m.created_at.isoformat()
+            'metadata': m.bim_metadata,
+            'is_large_bim_file': is_large_bim_file(m.file_type),
+            'created_at': m.created_at.isoformat(),
+            'created_by': m.creator.full_name if m.creator else 'Unknown'
         } for m in models]
     })
 
@@ -87,8 +142,8 @@ def upload_model():
         if file.filename == '':
             return jsonify({'error': 'No file selected'}), 400
         
-        if not file or not allowed_bim_file(file.filename):
-            return jsonify({'error': 'Invalid file type'}), 400
+        if not file or not allowed_file(file.filename):
+            return jsonify({'error': 'Invalid file type. Supported formats: ' + ', '.join(sorted(ALLOWED_EXTENSIONS))}), 400
         
         # Generate unique filename
         filename = secure_filename(file.filename)
@@ -97,7 +152,37 @@ def upload_model():
         filename = f"{name}_{unique_id}{ext}"
         
         file_path = os.path.join(UPLOAD_FOLDER, filename)
-        file.save(file_path)
+        
+        # Handle large BIM files with streaming
+        file_extension = ext.lower().replace('.', '')
+        max_size = get_file_size_limit(file_extension)
+        
+        if is_large_bim_file(file_extension):
+            # Stream large files to avoid memory issues
+            total_size = 0
+            with open(file_path, 'wb') as f:
+                while True:
+                    chunk = file.stream.read(8192)  # 8KB chunks
+                    if not chunk:
+                        break
+                    total_size += len(chunk)
+                    if total_size > max_size:
+                        f.close()
+                        os.remove(file_path)
+                        return jsonify({
+                            'error': f'File too large. Maximum size for .{file_extension} files is {max_size // (1024*1024)}MB'
+                        }), 413
+                    f.write(chunk)
+            file_size = total_size
+        else:
+            file.save(file_path)
+            file_size = os.path.getsize(file_path)
+            
+            if file_size > max_size:
+                os.remove(file_path)
+                return jsonify({
+                    'error': f'File too large. Maximum size for .{file_extension} files is {max_size // (1024*1024)}MB'
+                }), 413
         
         # Get additional data from form
         model_name = request.form.get('name', filename)
@@ -119,29 +204,95 @@ def upload_model():
         rotation = parse_transform_data(request.form.get('rotation', '0,0,0'))
         scale = parse_transform_data(request.form.get('scale', '1,1,1'))
         
+        # Process file metadata based on type
+        metadata = {}
+        if file_extension == 'json':
+            # Parse JSON BIM data for metadata
+            try:
+                with open(file_path, 'r') as f:
+                    json_data = json.load(f)
+                    metadata = {
+                        'type': 'bim_data',
+                        'has_geometry': 'geometry' in json_data or 'meshes' in json_data,
+                        'has_materials': 'materials' in json_data,
+                        'object_count': len(json_data.get('objects', []))
+                    }
+            except:
+                metadata = {'type': 'generic_json'}
+        elif file_extension in ['rvt', 'rfa']:
+            metadata = {
+                'type': 'revit_model',
+                'requires_conversion': True,
+                'bim_authoring_tool': 'Autodesk Revit',
+                'supports_parametric_modeling': True
+            }
+        elif file_extension in ['ifc', 'ifcxml']:
+            metadata = {
+                'type': 'ifc_model',
+                'standard': 'Industry Foundation Classes',
+                'interoperable': True,
+                'open_standard': True
+            }
+        elif file_extension in ['nwd', 'nwc', 'nwf']:
+            metadata = {
+                'type': 'navisworks_model',
+                'bim_authoring_tool': 'Autodesk Navisworks',
+                'supports_clash_detection': True,
+                'supports_4d_simulation': True
+            }
+        elif file_extension in ['dwg', 'dxf']:
+            metadata = {
+                'type': 'cad_model',
+                'bim_authoring_tool': 'AutoCAD',
+                'format_type': '2d_3d_cad'
+            }
+        else:
+            metadata = {'type': '3d_model'}
+
         # Create database record
         bim_model = BIMModel(
             name=model_name,
             description=description,
             file_path=file_path,
-            file_type=ext.lower().replace('.', ''),
+            file_type=file_extension,
+            file_size=file_size,
             project_id=project_id if project_id else None,
             created_by=current_user.id,
             position=position,
             rotation=rotation,
-            scale=scale
+            scale=scale,
+            bim_metadata=metadata
         )
         
         db.session.add(bim_model)
         db.session.commit()
         
-        return jsonify({
+        # Provide response with file type specific guidance
+        response_data = {
             'success': True,
             'id': bim_model.id,
             'name': bim_model.name,
+            'file_type': file_extension,
+            'file_size_mb': round(file_size / (1024*1024), 2),
             'url': url_for('static', filename=bim_model.file_path.replace('static/', '')),
-            'message': 'Model uploaded successfully'
-        })
+            'message': f'{file_extension.upper()} file uploaded successfully'
+        }
+        
+        # Add specific guidance for large BIM files
+        if is_large_bim_file(file_extension):
+            if file_extension in ['rvt', 'rfa']:
+                response_data['note'] = 'Revit file uploaded. For web viewing, consider exporting to glTF format from Revit.'
+                response_data['conversion_needed'] = True
+            elif file_extension in ['ifc', 'ifcxml']:
+                response_data['note'] = 'IFC file uploaded. This open BIM format supports interoperability across all major BIM platforms.'
+                response_data['interoperable'] = True
+            elif file_extension in ['nwd', 'nwc']:
+                response_data['note'] = 'Navisworks file uploaded. Includes clash detection and 4D simulation capabilities.'
+                response_data['advanced_features'] = ['clash_detection', '4d_simulation']
+            elif file_extension in ['dwg', 'dxf']:
+                response_data['note'] = 'CAD file uploaded. Consider linking with BIM models for comprehensive project views.'
+        
+        return jsonify(response_data)
         
     except Exception as e:
         db.session.rollback()

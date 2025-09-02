@@ -1,0 +1,261 @@
+<!-- BIM File Information Display Component -->
+<div class="bim-file-info">
+    <div class="row">
+        <div class="col-md-8">
+            <h5 class="mb-3">
+                <i data-feather="file-text" class="me-2"></i>
+                {{ model.name }}
+            </h5>
+            
+            <div class="file-details mb-3">
+                <div class="row">
+                    <div class="col-sm-6">
+                        <small class="text-muted d-block">File Type</small>
+                        <span class="badge bg-primary">{{ model.file_type.upper() }}</span>
+                    </div>
+                    <div class="col-sm-6">
+                        <small class="text-muted d-block">File Size</small>
+                        <span>{{ "%.1f"|format(model.file_size_mb) }} MB</span>
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-sm-6">
+                        <small class="text-muted d-block">Uploaded By</small>
+                        <span>{{ model.created_by }}</span>
+                    </div>
+                    <div class="col-sm-6">
+                        <small class="text-muted d-block">Upload Date</small>
+                        <span>{{ model.created_at | datetime_format }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- File Type Specific Information -->
+            {% if model.metadata %}
+                <div class="file-metadata mt-3">
+                    <h6>File Information</h6>
+                    
+                    {% if model.metadata.type == 'revit_model' %}
+                        <div class="alert alert-info">
+                            <i data-feather="info" class="me-2"></i>
+                            <strong>Autodesk Revit File:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Parametric BIM model with intelligent building components</li>
+                                <li>Supports architectural, structural, and MEP design</li>
+                                <li>For web viewing, export to glTF format from Revit</li>
+                                {% if model.metadata.supports_parametric_modeling %}
+                                <li>Contains parametric relationships and constraints</li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    {% elif model.metadata.type == 'ifc_model' %}
+                        <div class="alert alert-success">
+                            <i data-feather="check-circle" class="me-2"></i>
+                            <strong>IFC (Industry Foundation Classes):</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Open BIM standard for data exchange</li>
+                                <li>Interoperable across all major BIM platforms</li>
+                                <li>Supports both geometry and semantic information</li>
+                                <li>ISO 16739 certified standard</li>
+                            </ul>
+                        </div>
+                    {% elif model.metadata.type == 'navisworks_model' %}
+                        <div class="alert alert-warning">
+                            <i data-feather="layers" class="me-2"></i>
+                            <strong>Autodesk Navisworks File:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Multi-format 3D review and collaboration</li>
+                                <li>Supports clash detection and coordination</li>
+                                <li>4D simulation and time-based visualization</li>
+                                {% if model.metadata.supports_clash_detection %}
+                                <li>Contains clash detection capabilities</li>
+                                {% endif %}
+                                {% if model.metadata.supports_4d_simulation %}
+                                <li>Includes 4D construction simulation data</li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    {% elif model.metadata.type == 'cad_model' %}
+                        <div class="alert alert-secondary">
+                            <i data-feather="edit-3" class="me-2"></i>
+                            <strong>CAD Drawing File:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>2D/3D computer-aided design file</li>
+                                <li>Contains precise geometric information</li>
+                                <li>Can be linked with BIM models for coordination</li>
+                            </ul>
+                        </div>
+                    {% elif model.metadata.type == 'bim_data' %}
+                        <div class="alert alert-primary">
+                            <i data-feather="database" class="me-2"></i>
+                            <strong>BIM Data (JSON):</strong>
+                            <ul class="mb-0 mt-2">
+                                {% if model.metadata.has_geometry %}
+                                <li>Contains 3D geometry data</li>
+                                {% endif %}
+                                {% if model.metadata.has_materials %}
+                                <li>Includes material definitions</li>
+                                {% endif %}
+                                {% if model.metadata.object_count %}
+                                <li>{{ model.metadata.object_count }} objects</li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-light">
+                            <i data-feather="box" class="me-2"></i>
+                            <strong>3D Model File:</strong>
+                            <p class="mb-0">Standard 3D model format for visualization</p>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <!-- Large File Warning -->
+            {% if model.is_large_bim_file %}
+                <div class="alert alert-warning mt-3">
+                    <i data-feather="alert-triangle" class="me-2"></i>
+                    <strong>Large BIM File:</strong>
+                    This file may require additional processing for web visualization.
+                    Consider using dedicated BIM viewers for full functionality.
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="col-md-4">
+            <!-- File Actions -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Actions</h6>
+                </div>
+                <div class="card-body">
+                    {% if model.file_type in ['gltf', 'glb', 'obj', 'fbx'] %}
+                        <button class="btn btn-primary btn-sm mb-2" onclick="loadModelInViewer('{{ model.id }}')">
+                            <i data-feather="eye" class="me-1"></i>
+                            View in 3D
+                        </button>
+                    {% else %}
+                        <div class="text-muted small mb-2">
+                            <i data-feather="info" class="me-1"></i>
+                            3D viewing requires format conversion
+                        </div>
+                    {% endif %}
+                    
+                    <button class="btn btn-outline-secondary btn-sm mb-2" onclick="downloadModel('{{ model.id }}')">
+                        <i data-feather="download" class="me-1"></i>
+                        Download
+                    </button>
+                    
+                    <button class="btn btn-outline-info btn-sm mb-2" onclick="showModelInfo('{{ model.id }}')">
+                        <i data-feather="info" class="me-1"></i>
+                        Properties
+                    </button>
+                    
+                    {% if current_user.role in ['admin', 'manager'] %}
+                        <button class="btn btn-outline-danger btn-sm" onclick="deleteModel('{{ model.id }}')">
+                            <i data-feather="trash-2" class="me-1"></i>
+                            Delete
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- File Conversion Options -->
+            {% if model.metadata and model.metadata.requires_conversion %}
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">Format Conversion</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted mb-2">
+                            This file format requires conversion for web viewing
+                        </p>
+                        {% if model.file_type in ['rvt', 'rfa'] %}
+                            <div class="conversion-options">
+                                <small><strong>Recommended:</strong></small>
+                                <ul class="small mb-2">
+                                    <li>Export to glTF from Revit</li>
+                                    <li>Use Revit's 3D view export</li>
+                                    <li>Consider IFC export for interoperability</li>
+                                </ul>
+                            </div>
+                        {% elif model.file_type in ['dwg', 'dxf'] %}
+                            <div class="conversion-options">
+                                <small><strong>Options:</strong></small>
+                                <ul class="small mb-2">
+                                    <li>Convert to OBJ or glTF</li>
+                                    <li>Import into BIM software</li>
+                                    <li>Use CAD-to-BIM workflows</li>
+                                </ul>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.bim-file-info .alert {
+    border-left: 4px solid;
+}
+.bim-file-info .alert-info {
+    border-left-color: #17a2b8;
+}
+.bim-file-info .alert-success {
+    border-left-color: #28a745;
+}
+.bim-file-info .alert-warning {
+    border-left-color: #ffc107;
+}
+.bim-file-info .alert-secondary {
+    border-left-color: #6c757d;
+}
+.bim-file-info .alert-primary {
+    border-left-color: #007bff;
+}
+.conversion-options ul {
+    padding-left: 1rem;
+}
+</style>
+
+<script>
+function loadModelInViewer(modelId) {
+    // Redirect to 3D viewer with model
+    window.location.href = `/bim/viewer?model=${modelId}`;
+}
+
+function downloadModel(modelId) {
+    window.location.href = `/bim/models/${modelId}/download`;
+}
+
+function showModelInfo(modelId) {
+    // Show detailed model information modal
+    $('#modelInfoModal').modal('show');
+    // Load model details via AJAX
+}
+
+function deleteModel(modelId) {
+    if (confirm('Are you sure you want to delete this BIM model? This action cannot be undone.')) {
+        fetch(`/bim/models/${modelId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error deleting model: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error deleting model');
+        });
+    }
+}
+</script>
