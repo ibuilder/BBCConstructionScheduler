@@ -1,3 +1,18 @@
+> [!IMPORTANT]
+> **Archived — superseded by [ibuilder/AIHackScheduler](https://github.com/ibuilder/AIHackScheduler).**
+>
+> This was a September 2025 rebuild of the same idea. Work continued in a separate
+> repository, which now has a corrected Critical Path Method engine, DCMA 14-point
+> schedule quality scoring, Monte Carlo risk analysis, 183 tests and an MIT licence.
+>
+> - Live demo: <https://ibuilder.github.io/AIHackScheduler/>
+> - Assessment and roadmap: [PLAN.md](https://github.com/ibuilder/AIHackScheduler/blob/main/PLAN.md)
+>
+> Not carried across: the Asana, Monday, Trello, Notion, ClickUp and Smartsheet
+> connectors in `file_import_enhanced.py`, and this repository's test suite.
+
+---
+
 # Construction Project Scheduling Application
 
 ## Overview
